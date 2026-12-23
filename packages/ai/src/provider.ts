@@ -1,4 +1,4 @@
-import type { DocumentErrorCode, DocumentType, ValueType } from "@documind/shared";
+import type { DocumentErrorCode, DocumentType, Language, ValueType } from "@documind/shared";
 
 /** A problem that trying again will not fix. The code maps to a message for the user. */
 export class DocumentError extends Error {
@@ -58,6 +58,11 @@ export interface Question {
   today: string;
 }
 
+export interface RawExplanation {
+  overview: string;
+  points: { heading: string; text: string; sourceId: string; quote: string }[];
+}
+
 export interface AiProvider {
   /** Stored with every vector. Vectors of different models cannot be compared. */
   embeddingModel: string;
@@ -65,6 +70,7 @@ export interface AiProvider {
   classify(pages: PageText[]): Promise<{ docType: DocumentType; confidence: number }>;
   extract(docType: DocumentType, pages: PageText[]): Promise<Extraction>;
   answer(question: Question): Promise<RawAnswer>;
+  explain(input: { language: Language; sources: Source[] }): Promise<RawExplanation>;
   embed(texts: string[], purpose: "document" | "query"): Promise<number[][]>;
   /** Tokens used so far, to estimate cost. Always 0 without an AI service. */
   usage(): { input: number; output: number };

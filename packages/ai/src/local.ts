@@ -11,6 +11,7 @@ import {
 } from "@documind/shared";
 import type { Worker } from "tesseract.js";
 import {
+  AiUnavailableError,
   EMBEDDING_DIMENSIONS,
   type AiProvider,
   type PageText,
@@ -52,6 +53,9 @@ export function createLocalProvider(): AiProvider {
       return { ...describe(docType, pages, fields), fields };
     },
     answer: async ({ question, sources }) => answer(question, sources),
+    explain: async () => {
+      throw new AiUnavailableError("Explanations need an AI service");
+    },
     embed: async (texts) => texts.map(hashVector),
     usage: () => ({ input: 0, output: 0 }),
     close: async () => {

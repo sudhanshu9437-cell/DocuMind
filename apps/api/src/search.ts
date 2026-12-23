@@ -13,8 +13,13 @@ const { extractedFields, documents, folders } = schema;
 const MAX_FACTS = 40;
 const MAX_PASSAGES = 8;
 
-const shown = (type: ValueType, value: string) =>
-  type === "date" ? formatDate(value) : type === "amount" ? formatAmount(value) : value;
+/** A fact in words, such as "Due date: 15 Jan 2027". */
+export function factText(fact: { label: string; valueType: ValueType; normalizedValue: string }) {
+  const { label, valueType: type, normalizedValue: value } = fact;
+  const shown =
+    type === "date" ? formatDate(value) : type === "amount" ? formatAmount(value) : value;
+  return `${label}: ${shown}`;
+}
 
 /**
  * Collects what an answer may be based on: the user's facts first, then matching passages.
@@ -26,10 +31,8 @@ export async function findSources(
   input: { userId: string; documentId: string | null; question: string; context: string },
 ): Promise<Source[]> {
   const search = `${input.context} ${input.question}`.trim();
-  const [facts, passages] = await Promise.all([
-    findFacts(db, input, search),
-    findPassages(db, ai, input, search),
-  ]);
+  const passages = await findPassages(db, ai, input, search);
+  const facts = await findFacts(db, input, search, new Set(passages.map((p) => p.documentId)));
   return [...facts, ...passages].map((source, i) => ({ ...source, id: `S${i + 1}` }));
 }
 
@@ -39,7 +42,16 @@ interface Scope {
   documentId: string | null;
 }
 
-async function findFacts(db: Db, scope: Scope, search: string): Promise<Unnumbered[]> {
+/**
+ * `related` holds documents that were found by meaning. Their facts come first too, because the
+ * words of a Hindi or Odia question never match our English labels.
+ */
+async function findFacts(
+  db: Db,
+  scope: Scope,
+  search: string,
+  related: Set<string>,
+): Promise<Unnumbered[]> {
   const rows = await db
     .select({ field: extractedFields, doc: documents, folderName: folders.name })
     .from(extractedFields)
@@ -60,20 +72,21 @@ async function findFacts(db: Db, scope: Scope, search: string): Promise<Unnumber
   return rows
     .map(({ field, doc, folderName }) => {
       const type = DOCUMENT_TYPES[doc.docType as DocumentType]?.label;
-      const value = shown(field.valueType, field.normalizedValue);
+      const fact = factText(field);
       const source: Unnumbered = {
         kind: "fact",
         documentId: doc.id,
         documentTitle: folderName ? `${doc.title} (${folderName})` : doc.title,
         page: field.pageNumber,
-        text: `${[folderName, type].filter(Boolean).join(", ")}, ${field.label}: ${value}`,
-        snippet: field.editedByUser
-          ? `${field.label}: ${value} (corrected by you)`
-          : (field.snippet ?? `${field.label}: ${value}`),
+        text: `${[folderName, type].filter(Boolean).join(", ")}, ${fact}`,
+        snippet: field.editedByUser ? `${fact} (corrected by you)` : (field.snippet ?? fact),
         confirmed: field.status === "confirmed",
       };
       const have = new Set(keywords(`${source.documentTitle} ${source.text}`));
-      const score = wanted.filter((w) => have.has(w)).length + (source.confirmed ? 0.5 : 0);
+      const score =
+        wanted.filter((w) => have.has(w)).length +
+        (source.confirmed ? 0.5 : 0) +
+        (related.has(doc.id) ? 1 : 0);
       return { source, score };
     })
     .sort((a, b) => b.score - a.score)

@@ -1,4 +1,4 @@
-import { DOCUMENT_TYPE_KEYS, DOCUMENT_TYPES, type DocumentType } from "@documind/shared";
+import { DOCUMENT_TYPE_KEYS, DOCUMENT_TYPES, LANGUAGES, type DocumentType } from "@documind/shared";
 import { GoogleGenAI, type Part } from "@google/genai";
 import { z } from "zod";
 import {
@@ -38,6 +38,17 @@ const answer = z.object({
   found: z.boolean(),
   answer: z.string(),
   citations: z.array(z.object({ sourceId: z.string(), quote: z.string() })),
+});
+const explanation = z.object({
+  overview: z.string(),
+  points: z.array(
+    z.object({
+      heading: z.string(),
+      text: z.string(),
+      sourceId: z.string(),
+      quote: z.string(),
+    }),
+  ),
 });
 
 export function createGeminiProvider(options: {
@@ -146,6 +157,28 @@ ${UNTRUSTED}`,
           question,
         }),
         answer,
+      ),
+
+    explain: ({ language, sources }) =>
+      generateJson(
+        `Explain an Indian household document to a family member who finds official language hard.
+Write in ${LANGUAGES[language].english}, in its own script, with short sentences and everyday words.
+Keep names of companies and products as they are.
+- overview: two or three sentences on what this is and what the family has to do, if anything.
+- points: 3 to 8 things worth knowing, most important first: what to pay or renew and by when, what
+  is covered, what is not covered, waiting periods, limits, late fees and other conditions.
+- heading: a few words. text: one to three sentences that explain it, not a word for word copy.
+- Every point needs the id of the source it is based on, and quote: words copied exactly from that
+  source, in the source's language, at most 150 characters.
+Rules:
+- Use only the sources. A fact marked "corrected by the user" is right even if a page differs.
+- Copy numbers, dates and amounts from the point's own source. Write them with digits. Never
+  calculate, convert or estimate. Do not number your points.
+- Do not mention ID, account or policy numbers.
+- Leave out what is unclear. Do not give legal, medical or financial advice.
+${UNTRUSTED}`,
+        JSON.stringify(sources.map(({ id, kind, page, text }) => ({ id, kind, page, text }))),
+        explanation,
       ),
 
     embed: (texts, purpose) =>

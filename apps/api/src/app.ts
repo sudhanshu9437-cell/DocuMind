@@ -12,6 +12,7 @@ import { HttpError, notFound } from "./errors.ts";
 import type { Limits } from "./limits.ts";
 import { accountRoutes } from "./routes/account.ts";
 import { documentRoutes, fieldRoutes } from "./routes/documents.ts";
+import { explanationRoutes } from "./routes/explanations.ts";
 import { folderRoutes } from "./routes/folders.ts";
 import { meRoutes } from "./routes/me.ts";
 import { radarRoute, reminderRoutes } from "./routes/reminders.ts";
@@ -95,6 +96,7 @@ export function createApp(deps: AppDeps) {
   api.use("/me", meRoutes(deps.db));
   api.use("/folders", folderRoutes(deps.db));
   api.use("/documents", documentRoutes(deps));
+  api.use("/documents", explanationRoutes(deps));
   api.use("/fields", fieldRoutes(deps.db));
   api.use("/radar", radarRoute(deps.db));
   api.use("/reminders", reminderRoutes(deps.db));

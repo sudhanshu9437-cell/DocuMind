@@ -28,6 +28,7 @@ import { useLoad } from "@/lib/use-load";
 import { useMe } from "./app-shell";
 import { ConfirmDelete } from "./confirm-delete";
 import { isWorking } from "./document-card";
+import { ExplanationSection } from "./explanation";
 import { Fact } from "./fact";
 import { ErrorText, selectClass } from "./form";
 import { Loading } from "./loading";
@@ -224,6 +225,15 @@ function Loaded(props: {
                 ))}
               </ul>
             </section>
+          )}
+
+          {document.status === "ready" && config.aiEnabled && (
+            <ExplanationSection
+              // Facts and a new reading change what the explanation is based on.
+              key={document.fields.map((f) => `${f.status === "rejected"}${f.value}`).join()}
+              documentId={document.id}
+              onShowSource={show}
+            />
           )}
 
           {document.status === "ready" && (

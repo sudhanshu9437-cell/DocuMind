@@ -396,12 +396,18 @@ importers:
       '@documind/shared':
         specifier: workspace:*
         version: link:../packages/shared
+      '@documind/storage':
+        specifier: workspace:*
+        version: link:../packages/storage
       '@playwright/test':
         specifier: ^1.51.1
         version: 1.66.1
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.9.1)(kysely@0.29.10)(postgres@3.4.11)
+      tsx:
+        specifier: ^4.23.16
+        version: 4.23.16
 
   evals:
     dependencies:
@@ -473,6 +479,9 @@ importers:
       '@documind/config':
         specifier: workspace:*
         version: link:../config
+      '@documind/shared':
+        specifier: workspace:*
+        version: link:../shared
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.9.1)(kysely@0.29.10)(postgres@3.4.11)

@@ -108,3 +108,16 @@ Errors always look like `{ "error": { "code": "not_found", "message": "Not found
 4. For questions, facts come first, then passages found by words and by meaning, always filtered by `user_id` in SQL. An answer is thrown away if it cites an unknown source, a quote that does not exist, or a number that is not in its sources. After two failures the reply is "not found".
 
 `AI_PROVIDER=local` (called `mock` in the brief) uses simple rules and Tesseract. It is free and private, and also used by all tests.
+
+## 7. Version 2
+
+| Part                                    | Status                                                                      |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| Explanations in English, Hindi and Odia | Built                                                                       |
+| More document types                     | Next                                                                        |
+| Comparing two documents                 | Open                                                                        |
+| Web push reminders                      | Open. Best tested after going live, because phones need HTTPS               |
+| Sharing from WhatsApp into the app      | Open. Needs the installed app on HTTPS, so after going live                 |
+| Voice                                   | Open. Needs an account for speech in Hindi and Odia (Sarvam AI or Bhashini) |
+
+**Explanations.** `POST /documents/:id/explanation` writes one, `GET` returns the saved one or null. They are kept in `document_explanations`, one per document and language, with a fingerprint (`basis`) of the facts and text they came from. When a fact is corrected or the document is read again, the fingerprint differs and the old text is no longer shown. Every point must quote a source, use only its numbers and be in the chosen language. Points that fail are left out.

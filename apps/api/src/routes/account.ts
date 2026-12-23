@@ -9,6 +9,7 @@ import { HttpError } from "../errors.ts";
 import { currentUser } from "../session.ts";
 
 const { users, folders, documents, documentPages, extractedFields, reminders } = schema;
+const { documentExplanations } = schema;
 const { chatThreads, chatMessages, auditEvents, fileDeletions, verifications } = schema;
 
 export function accountRoutes(deps: {
@@ -28,6 +29,10 @@ export function accountRoutes(deps: {
       documents: await db.select().from(documents).where(eq(documents.userId, id)),
       pages: await db.select().from(documentPages).where(eq(documentPages.userId, id)),
       facts: await db.select().from(extractedFields).where(eq(extractedFields.userId, id)),
+      explanations: await db
+        .select()
+        .from(documentExplanations)
+        .where(eq(documentExplanations.userId, id)),
       reminders: await db.select().from(reminders).where(eq(reminders.userId, id)),
       chats: await db.select().from(chatThreads).where(eq(chatThreads.userId, id)),
       messages: await db

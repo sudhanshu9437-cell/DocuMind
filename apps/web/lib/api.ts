@@ -2,6 +2,7 @@ import { webEnv } from "@documind/config/web";
 import {
   apiErrorSchema,
   documentDetailSchema,
+  savedExplanationSchema,
   documentListSchema,
   documentSchema,
   fieldSchema,
@@ -18,6 +19,7 @@ import {
   threadSchema,
   uploadTicketSchema,
   type CreateDocument,
+  type Language,
   type CreateFolder,
   type CreateReminder,
   type UpdateDocument,
@@ -91,6 +93,13 @@ export const api = {
     z.object({ url: z.string() }).parse(await call("GET", `/documents/${id}/file`)).url,
   documentPage: async (id: string, page: number) =>
     pageSchema.parse(await call("GET", `/documents/${id}/pages/${page}`)),
+  explanation: async (id: string, language: Language) =>
+    savedExplanationSchema.parse(
+      await call("GET", `/documents/${id}/explanation?language=${language}`),
+    ).explanation,
+  explain: async (id: string, language: Language) =>
+    savedExplanationSchema.parse(await call("POST", `/documents/${id}/explanation`, { language }))
+      .explanation,
   updateField: async (id: string, input: UpdateField) =>
     reminderListSchema
       .extend({ field: fieldSchema })

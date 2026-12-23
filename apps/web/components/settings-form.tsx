@@ -1,5 +1,6 @@
 "use client";
 
+import { LANGUAGE_KEYS, LANGUAGES, type Language } from "@documind/shared";
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { browserTimeZone } from "@/lib/auth-client";
@@ -14,6 +15,7 @@ export function SettingsForm() {
   const { me, setMe } = useMe();
   const [name, setName] = useState(me.name);
   const [timezone, setTimezone] = useState(me.timezone);
+  const [language, setLanguage] = useState<Language>(me.language);
   const [saved, setSaved] = useState(false);
   const { busy, error, run } = useAction();
   // Browsers may list a zone under an older name (Asia/Calcutta), so keep the saved one too.
@@ -24,7 +26,7 @@ export function SettingsForm() {
   function submit(event: FormEvent) {
     event.preventDefault();
     void run(async () => {
-      setMe(await api.updateMe({ name, timezone }));
+      setMe(await api.updateMe({ name, timezone, language }));
       setSaved(true);
     });
   }
@@ -52,6 +54,23 @@ export function SettingsForm() {
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="language" className="text-base">
+            Language for explanations
+          </Label>
+          <select
+            id="language"
+            className={selectClass}
+            value={language}
+            onChange={(e) => setLanguage(e.target.value as Language)}
+          >
+            {LANGUAGE_KEYS.map((key) => (
+              <option key={key} value={key} lang={key}>
+                {LANGUAGES[key].name}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="space-y-2">
           <Label htmlFor="timezone" className="text-base">

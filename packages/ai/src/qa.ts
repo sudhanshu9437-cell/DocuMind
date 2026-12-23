@@ -1,3 +1,4 @@
+import { detectLanguage, type Language } from "@documind/shared";
 import type { AiProvider, Question, RawAnswer, Source } from "./provider.ts";
 import { locate } from "./understand.ts";
 
@@ -8,7 +9,11 @@ export interface VerifiedAnswer {
   citations: { documentId: string; page: number | null; snippet: string }[];
 }
 
-export const NOT_FOUND = "I could not find this in your documents.";
+export const NOT_FOUND: Record<Language, string> = {
+  en: "I could not find this in your documents.",
+  hi: "यह जानकारी आपके दस्तावेज़ों में नहीं मिली।",
+  or: "ଏହି ତଥ୍ୟ ଆପଣଙ୍କ ଦଲିଲରେ ମିଳିଲା ନାହିଁ।",
+};
 
 /**
  * Asks the model, then checks its answer in code. An answer with a made-up source, quote or
@@ -20,7 +25,7 @@ export async function answerQuestion(
 ): Promise<VerifiedAnswer> {
   const notFound: VerifiedAnswer = {
     status: "not_found",
-    answer: NOT_FOUND,
+    answer: NOT_FOUND[detectLanguage(question.question)],
     confirmed: true,
     citations: [],
   };
@@ -47,11 +52,14 @@ export async function answerQuestion(
   return notFound;
 }
 
+/** Models sometimes leak pieces of JSON into a sentence. Nobody should have to read those. */
+export const isPlainText = (text: string) => !/[{}]|\\[nu"]/.test(text);
+
 export function verify(
   raw: RawAnswer,
   question: Pick<Question, "sources" | "question">,
 ): { source: Source; quote: string }[] | null {
-  if (!raw.answer.trim() || raw.citations.length === 0) return null;
+  if (!raw.answer.trim() || !isPlainText(raw.answer) || raw.citations.length === 0) return null;
   const used: { source: Source; quote: string }[] = [];
   for (const { sourceId, quote } of raw.citations) {
     const source = question.sources.find((s) => s.id === sourceId);
@@ -71,7 +79,7 @@ export function verify(
 }
 
 /** "₹1,486.00", "०१" and "01" become "1486", "1" and "1", so different spellings match. */
-function numbersIn(text: string): string[] {
+export function numbersIn(text: string): string[] {
   const ascii = text.replace(/\p{Nd}/gu, (digit) => {
     const code = digit.codePointAt(0)!;
     // Every script stores its digits 0 to 9 in a row that starts at a multiple of 16, or at 6.

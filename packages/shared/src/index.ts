@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { languageSchema } from "./languages.ts";
 
 export * from "./dates.ts";
 export * from "./documents.ts";
+export * from "./languages.ts";
 export * from "./mask.ts";
 export * from "./reminders.ts";
 
@@ -50,7 +52,7 @@ export const meSchema = z.object({
   id: z.uuid(),
   email: z.string(),
   name: z.string(),
-  language: z.string(),
+  language: languageSchema,
   timezone: z.string(),
 });
 export type Me = z.infer<typeof meSchema>;
@@ -58,7 +60,7 @@ export type Me = z.infer<typeof meSchema>;
 export const updateMeSchema = z
   .strictObject({
     name: z.string().trim().max(80),
-    language: z.enum(["en", "hi", "or"]),
+    language: languageSchema,
     timezone: z.string().refine(isTimeZone, "Choose a valid time zone."),
   })
   .partial()

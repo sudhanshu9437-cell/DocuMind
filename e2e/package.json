@@ -4,14 +4,17 @@
   "type": "module",
   "scripts": {
     "e2e": "playwright test",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "prepare-stack": "tsx prepare.ts"
   },
   "devDependencies": {
     "@documind/ai": "workspace:*",
     "@documind/config": "workspace:*",
     "@documind/db": "workspace:*",
     "@documind/shared": "workspace:*",
+    "@documind/storage": "workspace:*",
     "@playwright/test": "^1.51.1",
-    "drizzle-orm": "^0.45.4"
+    "drizzle-orm": "^0.45.4",
+    "tsx": "^4.23.16"
   }
 }

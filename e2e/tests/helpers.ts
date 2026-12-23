@@ -1,16 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { env, testInboxUrl } from "@documind/config";
+import { env } from "@documind/config";
 import { createDb, schema } from "@documind/db";
 import { expect, test, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 
 export const newEmail = () => `e2e-${randomUUID()}@example.com`;
 
-/** Never send real emails to made-up addresses. */
-export const needsMailpit = () =>
-  test.skip(!testInboxUrl(env), "Needs Mailpit: set SMTP_HOST=localhost in .env");
-
-/** These tests run against the development database, so remove their user afterwards. */
+/** Leaves the test database empty. */
 export const cleanUpUser = (email: string) =>
   test.afterAll(async () => {
     const database = createDb(env.DATABASE_URL, { max: 1 });

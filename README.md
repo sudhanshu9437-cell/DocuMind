@@ -2,7 +2,7 @@
 
 Your family's paperwork, understood and remembered. See [DocuMind.md](DocuMind.md) for the brief and [docs/design.md](docs/design.md) for the database and API design.
 
-**Status:** version 1 is built and runs locally. Still open: deployment, and an evaluation on real documents.
+**Status:** version 1 is built and runs locally. Version 2 has started: explanations in English, Hindi and Odia. Still open: deployment, and an evaluation on real documents.
 
 ## What it does
 
@@ -11,6 +11,8 @@ Your family's paperwork, understood and remembered. See [DocuMind.md](DocuMind.m
 3. You confirm, change or reject each fact. A confirmed due date offers a reminder.
 4. Reminder emails arrive 30, 7 and 1 days before, at 09:00 in your time zone.
 5. Ask questions. Answers come only from your documents, with their source.
+
+6. With Gemini on, read any document in simple English, Hindi or Odia, and ask in those languages.
 
 ## First-time setup
 
@@ -73,6 +75,9 @@ pnpm test         # needs infra running
 pnpm build
 pnpm test:e2e     # real browser test, uses Microsoft Edge locally
 ```
+
+The browser tests start their own copy of the app (ports 3100 and 4100, own database), so `pnpm dev`
+can stay open. `E2E_AI=gemini pnpm test:e2e` (in Git Bash) runs the tests that need real AI and uses your key.
 
 `pnpm evals --samples` measures reading quality on made-up documents. See [evals/README.md](evals/README.md)
 for real ones.

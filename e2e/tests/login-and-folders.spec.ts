@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { cleanUpUser, needsMailpit, newEmail, readCode, shot } from "./helpers.ts";
+import { cleanUpUser, newEmail, readCode, shot } from "./helpers.ts";
 
 const email = newEmail();
-needsMailpit();
 cleanUpUser(email);
 
 test("a new user logs in, manages folders and signs out", async ({ page }) => {

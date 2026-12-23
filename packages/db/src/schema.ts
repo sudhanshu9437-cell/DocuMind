@@ -1,3 +1,4 @@
+import type { Explanation, Language } from "@documind/shared";
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -282,6 +283,25 @@ export const chunks = pgTable(
     index().on(t.userId),
     index("chunks_embedding_index").using("hnsw", t.embedding.op("vector_cosine_ops")),
     index("chunks_tsv_index").using("gin", t.tsv),
+    ownedDocument(t),
+  ],
+);
+
+/** One saved explanation per document and language. */
+export const documentExplanations = pgTable(
+  "document_explanations",
+  {
+    documentId: uuid("document_id").notNull(),
+    userId: userId(),
+    language: text().$type<Language>().notNull(),
+    /** Fingerprint of the facts and text it was written from. If it differs, it is out of date. */
+    basis: text().notNull(),
+    content: jsonb().$type<Explanation>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.documentId, t.language] }),
+    index().on(t.userId),
     ownedDocument(t),
   ],
 );

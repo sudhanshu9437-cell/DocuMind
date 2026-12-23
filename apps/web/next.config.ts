@@ -8,6 +8,8 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const config: NextConfig = {
   agentRules: false, // do not generate AGENTS.md
+  // The browser tests build their own copy, so they do not disturb `pnpm dev`.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   devIndicators: false, // the badge covered the mobile menu
   experimental: { agentUpgrade: false },
   transpilePackages: ["@documind/config", "@documind/shared"],

@@ -1,11 +1,11 @@
 import { samplePdf, samplePhoto, SAMPLES } from "@documind/ai/samples";
 import { addDays, dateIn } from "@documind/shared";
 import { expect, test } from "@playwright/test";
-import { cleanUpUser, logIn, needsMailpit, newEmail, shot } from "./helpers.ts";
+import { cleanUpUser, logIn, newEmail, shot } from "./helpers.ts";
 
 const email = newEmail();
-needsMailpit();
 cleanUpUser(email);
+test.skip(process.env.AI_PROVIDER !== "local", "Expects the exact results of the built-in rules");
 
 test("a document is read, checked, remembered, asked about and deleted", async ({
   page,

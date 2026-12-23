@@ -15,7 +15,7 @@ const SECTIONS = [
   },
   {
     title: "AI service",
-    text: "The app can read documents with simple rules on its own server, or with Google’s Gemini service. The window where you add a document says which one is on. With Gemini, the text of your documents and your questions are sent to Google. For photos and scans the picture itself is sent, so any ID number in the picture is visible to Google.",
+    text: "The app can read documents with simple rules on its own server, or with Google’s Gemini service. The window where you add a document says which one is on. With Gemini, the text of your documents, the facts found in them and your questions are sent to Google. For photos and scans the picture itself is sent, so any ID number in the picture is visible to Google.",
   },
   {
     title: "Who can see your documents",
