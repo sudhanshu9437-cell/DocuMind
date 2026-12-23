@@ -1,0 +1,11 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": [".env", "tsconfig.base.json"],
+  "globalPassThroughEnv": ["*"],
+  "tasks": {
+    "dev": { "cache": false, "persistent": true },
+    "build": { "outputs": [".next/**", "!.next/cache/**"], "env": ["NEXT_PUBLIC_*"] },
+    "typecheck": {},
+    "test": { "cache": false }
+  }
+}

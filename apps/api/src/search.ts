@@ -1,0 +1,141 @@
+import { keywords, type AiProvider, type Source } from "@documind/ai";
+import { schema, type Db } from "@documind/db";
+import {
+  DOCUMENT_TYPES,
+  formatAmount,
+  formatDate,
+  type DocumentType,
+  type ValueType,
+} from "@documind/shared";
+import { and, eq, ne, sql } from "drizzle-orm";
+
+const { extractedFields, documents, folders } = schema;
+const MAX_FACTS = 40;
+const MAX_PASSAGES = 8;
+
+const shown = (type: ValueType, value: string) =>
+  type === "date" ? formatDate(value) : type === "amount" ? formatAmount(value) : value;
+
+/**
+ * Collects what an answer may be based on: the user's facts first, then matching passages.
+ * Every query filters on user_id inside SQL, before any text can reach the AI.
+ */
+export async function findSources(
+  db: Db,
+  ai: Pick<AiProvider, "embed" | "embeddingModel">,
+  input: { userId: string; documentId: string | null; question: string; context: string },
+): Promise<Source[]> {
+  const search = `${input.context} ${input.question}`.trim();
+  const [facts, passages] = await Promise.all([
+    findFacts(db, input, search),
+    findPassages(db, ai, input, search),
+  ]);
+  return [...facts, ...passages].map((source, i) => ({ ...source, id: `S${i + 1}` }));
+}
+
+type Unnumbered = Omit<Source, "id">;
+interface Scope {
+  userId: string;
+  documentId: string | null;
+}
+
+async function findFacts(db: Db, scope: Scope, search: string): Promise<Unnumbered[]> {
+  const rows = await db
+    .select({ field: extractedFields, doc: documents, folderName: folders.name })
+    .from(extractedFields)
+    .innerJoin(documents, eq(documents.id, extractedFields.documentId))
+    .leftJoin(folders, eq(folders.id, documents.folderId))
+    .where(
+      and(
+        eq(extractedFields.userId, scope.userId),
+        eq(documents.userId, scope.userId),
+        ne(extractedFields.status, "rejected"),
+        eq(documents.status, "ready"),
+        scope.documentId ? eq(documents.id, scope.documentId) : undefined,
+      ),
+    )
+    .limit(3000);
+
+  const wanted = keywords(search);
+  return rows
+    .map(({ field, doc, folderName }) => {
+      const type = DOCUMENT_TYPES[doc.docType as DocumentType]?.label;
+      const value = shown(field.valueType, field.normalizedValue);
+      const source: Unnumbered = {
+        kind: "fact",
+        documentId: doc.id,
+        documentTitle: folderName ? `${doc.title} (${folderName})` : doc.title,
+        page: field.pageNumber,
+        text: `${[folderName, type].filter(Boolean).join(", ")}, ${field.label}: ${value}`,
+        snippet: field.editedByUser
+          ? `${field.label}: ${value} (corrected by you)`
+          : (field.snippet ?? `${field.label}: ${value}`),
+        confirmed: field.status === "confirmed",
+      };
+      const have = new Set(keywords(`${source.documentTitle} ${source.text}`));
+      const score = wanted.filter((w) => have.has(w)).length + (source.confirmed ? 0.5 : 0);
+      return { source, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, MAX_FACTS)
+    .map(({ source }) => source);
+}
+
+/** Combines word search and meaning search. A passage that both find comes first. */
+async function findPassages(
+  db: Db,
+  ai: Pick<AiProvider, "embed" | "embeddingModel">,
+  scope: Scope,
+  search: string,
+): Promise<Unnumbered[]> {
+  const [vector] = await ai.embed([search], "query");
+  // Any word may match. Only letters and digits are kept, so this is always a valid query.
+  const words = (search.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).slice(0, 40);
+  const anyWord = words.join(" | ");
+  const inScope = sql`c.user_id = ${scope.userId} and d.status = 'ready'
+    ${scope.documentId ? sql`and c.document_id = ${scope.documentId}` : sql``}`;
+
+  const rows = await db.transaction(async (tx) => {
+    // Without this an index scan can stop early and miss the user's own rows.
+    await tx.execute(sql`set local hnsw.iterative_scan = strict_order`);
+    return tx.execute<{
+      document_id: string;
+      title: string;
+      folder: string | null;
+      page_number: number;
+      content: string;
+    }>(sql`
+      with by_word as (
+        select c.id, row_number() over (order by ts_rank(c.tsv, q.query) desc, c.id) as rank
+        from chunks c join documents d on d.id = c.document_id,
+          to_tsquery('simple', ${anyWord}) as q(query)
+        where ${inScope} and c.tsv @@ q.query
+        order by rank limit 30
+      ), nearest as (
+        select c.id, c.embedding <=> ${JSON.stringify(vector)}::vector as distance
+        from chunks c join documents d on d.id = c.document_id
+        where ${inScope} and c.embedding_model = ${ai.embeddingModel}
+        order by distance limit 30
+      ), by_meaning as (
+        select id, row_number() over (order by distance) as rank from nearest
+      ), best as (
+        select id, sum(1.0 / (60 + rank)) as score
+        from (select * from by_word union all select * from by_meaning) both_lists
+        group by id order by score desc limit ${MAX_PASSAGES}
+      )
+      select c.document_id, d.title, f.name as folder, c.page_number, c.content
+      from best join chunks c on c.id = best.id
+        join documents d on d.id = c.document_id
+        left join folders f on f.id = d.folder_id
+      where c.user_id = ${scope.userId}
+      order by best.score desc`);
+  });
+  return rows.map((row) => ({
+    kind: "passage" as const,
+    documentId: row.document_id,
+    documentTitle: row.folder ? `${row.title} (${row.folder})` : row.title,
+    page: row.page_number,
+    text: row.content,
+    confirmed: true,
+  }));
+}

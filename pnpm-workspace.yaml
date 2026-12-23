@@ -1,0 +1,17 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "e2e"
+  - "evals"
+
+overrides:
+  # Old copy used only by drizzle-kit; patched for GHSA-67mh-4wv8-2f99.
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0
+  # Used by the ZIP library; patched for GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4.
+  "readdir-glob>minimatch": ^11.0.8
+
+allowBuilds:
+  esbuild: true
+  msgpackr-extract: false # optional speed-up, not needed
+  tesseract.js: false # only prints a donation message
+  protobufjs: false

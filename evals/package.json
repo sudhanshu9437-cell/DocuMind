@@ -1,0 +1,16 @@
+{
+  "name": "@documind/evals",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/run.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@documind/ai": "workspace:*",
+    "@documind/config": "workspace:*",
+    "@documind/shared": "workspace:*",
+    "tsx": "^4.23.16",
+    "zod": "^4.6.7"
+  }
+}

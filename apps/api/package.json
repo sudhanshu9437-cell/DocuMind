@@ -1,0 +1,39 @@
+{
+  "name": "@documind/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --include ../../.env src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@better-auth/drizzle-adapter": "^1.7.31",
+    "@documind/ai": "workspace:*",
+    "@documind/config": "workspace:*",
+    "@documind/db": "workspace:*",
+    "@documind/email": "workspace:*",
+    "@documind/shared": "workspace:*",
+    "@documind/storage": "workspace:*",
+    "archiver": "^8.0.0",
+    "better-auth": "^1.7.31",
+    "bullmq": "^6.0.0",
+    "cors": "^2.8.6",
+    "drizzle-orm": "^0.45.4",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "ioredis": "^5.8.0",
+    "pino": "^10.4.0",
+    "tsx": "^4.23.16",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2",
+    "@types/archiver": "^8.0.0"
+  }
+}

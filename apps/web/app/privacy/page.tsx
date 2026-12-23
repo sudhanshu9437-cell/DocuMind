@@ -1,0 +1,47 @@
+import { APP_NAME } from "@documind/config/web";
+import type { Metadata } from "next";
+import { Logo } from "@/components/logo";
+
+export const metadata: Metadata = { title: "Your data" };
+
+const SECTIONS = [
+  {
+    title: "What we keep",
+    text: "Your email address, the files you add, the text and facts we find in them, your reminders and your chats. We use them only to run this app for you. There are no ads and we do not sell data.",
+  },
+  {
+    title: "ID numbers",
+    text: "Aadhaar and PAN numbers, and account and policy numbers we recognise, are stored as their last 4 characters. The original file still shows what is printed on it. A number written in an unusual way can be missed.",
+  },
+  {
+    title: "AI service",
+    text: "The app can read documents with simple rules on its own server, or with Google’s Gemini service. The window where you add a document says which one is on. With Gemini, the text of your documents and your questions are sent to Google. For photos and scans the picture itself is sent, so any ID number in the picture is visible to Google.",
+  },
+  {
+    title: "Who can see your documents",
+    text: "Only your account can open them in the app. Links to files stop working after 5 minutes. The person who runs this server can technically reach stored data.",
+  },
+  {
+    title: "Mistakes",
+    text: "Reading by software goes wrong sometimes. Always check dates and amounts against your paper. This app does not give legal, medical or financial advice.",
+  },
+  {
+    title: "Download and delete",
+    text: "In Settings you can download everything or delete your account. Deleting removes your files and data from the app. Copies in server backups disappear when those backups expire.",
+  },
+];
+
+export default function PrivacyPage() {
+  return (
+    <main className="mx-auto max-w-2xl px-5 py-4 pb-16">
+      <Logo />
+      <h1 className="mt-8 text-4xl font-semibold">How {APP_NAME} handles your data</h1>
+      {SECTIONS.map(({ title, text }) => (
+        <section key={title} className="mt-8">
+          <h2 className="text-2xl font-semibold">{title}</h2>
+          <p className="mt-1 text-lg">{text}</p>
+        </section>
+      ))}
+    </main>
+  );
+}

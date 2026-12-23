@@ -1,0 +1,27 @@
+{
+  "name": "@documind/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --include ../../.env src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@documind/ai": "workspace:*",
+    "@documind/config": "workspace:*",
+    "@documind/db": "workspace:*",
+    "@documind/email": "workspace:*",
+    "@documind/shared": "workspace:*",
+    "@documind/storage": "workspace:*",
+    "bullmq": "^6.0.0",
+    "drizzle-orm": "^0.45.4",
+    "ioredis": "^5.8.0",
+    "pino": "^10.4.0",
+    "tsx": "^4.23.16"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

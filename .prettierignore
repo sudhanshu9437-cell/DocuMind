@@ -1,0 +1,6 @@
+DocuMind.md
+pnpm-lock.yaml
+packages/db/migrations
+.next
+.turbo
+test-results

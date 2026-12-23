@@ -1,0 +1,19 @@
+node_modules/
+.next/
+.turbo/
+dist/
+coverage/
+test-results/
+playwright-report/
+next-env.d.ts
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Real documents must never be committed
+evals/documents/
+evals/labels.json
+evals/reports/

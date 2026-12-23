@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "documind-dev",
+      "credentials": [{ "accessKey": "documind-dev", "secretKey": "documind-dev-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

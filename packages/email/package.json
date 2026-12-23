@@ -1,0 +1,19 @@
+{
+  "name": "@documind/email",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "nodemailer": "^11.0.0"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^8.0.0",
+    "vitest": "^5.1.2"
+  }
+}

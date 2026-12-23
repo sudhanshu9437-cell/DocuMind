@@ -1,0 +1,33 @@
+{
+  "name": "documind",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm infra:up && pnpm db:migrate && pnpm storage:setup && turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "pnpm --filter @documind/e2e e2e",
+    "evals": "pnpm --filter @documind/evals start",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @documind/db generate",
+    "db:migrate": "pnpm --filter @documind/db migrate",
+    "storage:setup": "pnpm --filter @documind/storage run setup",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d --wait",
+    "infra:stop": "docker compose -f infra/docker-compose.yml stop"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.17",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}
