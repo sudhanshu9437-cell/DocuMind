@@ -30,7 +30,11 @@ export function createLimits(redis: Redis): Limits {
   };
 }
 
-/** Login codes per email address, whatever IP they are requested from. */
+/** Password attempts per email address. A new password by email code still works after this. */
+export const createPasswordLimit = (redis: Redis) =>
+  createLimit(redis, { name: "password", max: 10, windowSeconds: 15 * 60 });
+
+/** Email codes per email address, whatever IP they are requested from. */
 export const createCodeLimit = (redis: Redis) =>
   createLimit(redis, { name: "login-code", max: 5, windowSeconds: 15 * 60 });
 

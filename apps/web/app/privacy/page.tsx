@@ -7,7 +7,11 @@ export const metadata: Metadata = { title: "Your data" };
 const SECTIONS = [
   {
     title: "What we keep",
-    text: "Your email address, the files you add, the text and facts we find in them, your reminders and your chats. We use them only to run this app for you. There are no ads and we do not sell data.",
+    text: "Your email address, your password in a scrambled form that we cannot read, the files you add, the text and facts we find in them, your reminders and your chats. We use them only to run this app for you. There are no ads and we do not sell data.",
+  },
+  {
+    title: "Logging in with Google",
+    text: "This is optional. If you use it, Google knows that you log in here and gives us your name and email address. We cannot open your Gmail, Drive or anything else in your Google account.",
   },
   {
     title: "ID numbers",
@@ -16,6 +20,10 @@ const SECTIONS = [
   {
     title: "AI service",
     text: "The app can read documents with simple rules on its own server, or with Google’s Gemini service. The window where you add a document says which one is on. With Gemini, the text of your documents, the facts found in them and your questions are sent to Google. For photos and scans the picture itself is sent, so any ID number in the picture is visible to Google.",
+  },
+  {
+    title: "Asking by voice",
+    text: "If you use the microphone, your browser turns your speech into text. Many browsers, such as Chrome and Edge, send the sound to their maker for this. We only receive the text. Answers are read aloud on your own device.",
   },
   {
     title: "Who can see your documents",

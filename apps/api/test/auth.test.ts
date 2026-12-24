@@ -6,15 +6,17 @@ import { Redis } from "ioredis";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createCodeLimit } from "../src/limits.ts";
-import { createTestApp, randomIp, WEB, type TestApp } from "./helpers.ts";
+import { createTestApp, PASSWORD, randomIp, WEB, type TestApp } from "./helpers.ts";
 
 let t: TestApp;
 let allow = true;
+let allowPassword = true;
 let emailWorks = true;
 const codes = new Map<string, string>();
 beforeAll(async () => {
   t = await createTestApp({
     allowCode: async () => allow,
+    allowPassword: async () => allowPassword,
     sendCode: async (email, code) => {
       if (!emailWorks) throw new Error("mail server down");
       codes.set(email, code);
@@ -25,7 +27,7 @@ beforeAll(async () => {
 });
 afterAll(() => t.database.drop());
 
-describe("login with an email code", () => {
+describe("sign up with an email code", () => {
   it("creates the user, sets a safe cookie and records the login", async () => {
     const user = await t.login("New.User@example.com");
     const cookie = user.setCookie!.find((c) => c.includes("session_token"))!;
@@ -92,6 +94,69 @@ describe("login with an email code", () => {
     const user = await t.login();
     await user.call("post", "/api/auth/sign-out").send({}).expect(200);
     await user.call("get", "/api/v1/me").expect(401);
+  });
+});
+
+describe("email and password", () => {
+  const credentials = async (userId: string) =>
+    (
+      await t.database.db.select().from(schema.accounts).where(eq(schema.accounts.userId, userId))
+    ).filter((a) => a.providerId === "credential");
+
+  it("logs in with the password chosen at sign up, and stores it hashed", async () => {
+    const user = await t.login("pw@example.com");
+    const res = await t.passwordLogin("PW@example.com").expect(200);
+    expect(res.body.user.id).toBe(user.id);
+    const [account] = await credentials(user.id);
+    expect(account!.password).toBeTruthy();
+    expect(account!.password).not.toContain(PASSWORD);
+    expect(JSON.stringify(res.body)).not.toContain(account!.password);
+  });
+
+  it("gives the same answer for a wrong password and an unknown email", async () => {
+    await t.login("real@example.com");
+    const wrong = await t.passwordLogin("real@example.com", "not-the-password");
+    const unknown = await t.passwordLogin("ghost@example.com");
+    expect(wrong.status).toBe(401);
+    expect([unknown.status, unknown.body]).toEqual([wrong.status, wrong.body]);
+  });
+
+  it("sets a new password with a code and logs out other devices", async () => {
+    const email = "forgot@example.com";
+    const old = await t.login(email);
+    const fresh = await t.login(email, { password: "another-password" });
+    await old.call("get", "/api/v1/me").expect(401);
+    await fresh.call("get", "/api/v1/me").expect(200);
+    await t.passwordLogin(email).expect(401);
+    await t.passwordLogin(email, "another-password").expect(200);
+    expect(await credentials(fresh.id)).toHaveLength(1);
+  });
+
+  it("does not change the password when the code is wrong", async () => {
+    const { email } = await t.login();
+    await t.sendCode(email).expect(200);
+    const wrong = codes.get(email) === "000000" ? "111111" : "000000";
+    await t.signIn(email, wrong, { password: "attacker-password" }).expect(400);
+    await t.passwordLogin(email, "attacker-password").expect(401);
+    await t.passwordLogin(email).expect(200);
+  });
+
+  it.each([undefined, "", "short", "x".repeat(129), 12345678])(
+    "refuses the password %j and keeps the code usable",
+    async (password) => {
+      const email = `${randomUUID()}@example.com`;
+      await t.sendCode(email).expect(200);
+      await t.signIn(email, codes.get(email)!, { password }).expect(400);
+      await t.signIn(email, codes.get(email)!).expect(200);
+    },
+  );
+
+  it("refuses when there were too many attempts for one email address", async () => {
+    const { email } = await t.login();
+    allowPassword = false;
+    const res = await t.passwordLogin(email);
+    allowPassword = true;
+    expect(res.status).toBe(429);
   });
 });
 
@@ -166,6 +231,25 @@ describe("abuse protection", () => {
 });
 
 describe("profile", () => {
+  it("counts only the user's own things and lists the ways to log in", async () => {
+    const user = await t.login();
+    const other = await t.login();
+    for (const u of [user, other, other]) {
+      const name = `Papa ${randomUUID()}`;
+      await u.call("post", "/api/v1/folders").send({ name, kind: "person" }).expect(201);
+    }
+    const res = await user.call("get", "/api/v1/me/profile").expect(200);
+    expect(res.body).toEqual({
+      memberSince: expect.any(String),
+      documents: 0,
+      folders: 1,
+      reminders: 0,
+      hasPassword: true,
+      hasGoogle: false,
+    });
+    await request(t.app).get("/api/v1/me/profile").expect(401);
+  });
+
   it("updates name, language and time zone", async () => {
     const user = await t.login();
     const changes = { name: "  Asha ", language: "or", timezone: "Europe/London" };

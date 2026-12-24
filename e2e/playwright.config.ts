@@ -23,6 +23,9 @@ Object.assign(process.env, {
   SMTP_PORT: "1025",
   SMTP_USER: "",
   SMTP_PASSWORD: "",
+  // Made up: the test stops before Google's page.
+  GOOGLE_CLIENT_ID: "e2e-google-client",
+  GOOGLE_CLIENT_SECRET: "e2e-google-secret",
   // E2E_AI=gemini also runs the tests that need a real AI service. This uses your key.
   AI_PROVIDER: process.env.E2E_AI ?? "local",
 });

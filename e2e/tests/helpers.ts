@@ -6,6 +6,8 @@ import { eq } from "drizzle-orm";
 
 export const newEmail = () => `e2e-${randomUUID()}@example.com`;
 
+export const PASSWORD = "a-good-password";
+
 /** Leaves the test database empty. */
 export const cleanUpUser = (email: string) =>
   test.afterAll(async () => {
@@ -26,12 +28,15 @@ export async function readCode(email: string): Promise<string> {
   return code;
 }
 
+/** Creates an account, which also logs in. */
 export async function logIn(page: Page, email: string) {
   await page.goto("/login");
+  await page.getByRole("button", { name: "Create an account" }).click();
   await page.getByLabel("Email address").fill(email);
-  await page.getByRole("button", { name: "Send login code" }).click();
-  await expect(page.getByLabel("Login code")).toBeVisible();
-  await page.getByLabel("Login code").fill(await readCode(email));
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByLabel("6-digit code")).toBeVisible();
+  await page.getByLabel("6-digit code").fill(await readCode(email));
   await expect(page).toHaveURL(/\/home$/);
 }
 

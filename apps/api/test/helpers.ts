@@ -9,6 +9,7 @@ import { createApp, type AppDeps } from "../src/app.ts";
 import { createAuth, type AuthDeps } from "../src/auth.ts";
 
 export const WEB = "http://localhost:3000";
+export const PASSWORD = "a-good-password";
 
 export async function createTestApp(
   overrides: Partial<Omit<AppDeps, "db" | "auth">> & Partial<Omit<AuthDeps, "db">> = {},
@@ -25,8 +26,10 @@ export async function createTestApp(
     secret: "test-secret-that-is-long-enough-123456",
     apiUrl: "http://localhost:4000",
     webOrigin: WEB,
+    google: { clientId: "google-id", clientSecret: "google-secret" },
     sendCode: async (email, code) => void codes.set(email, code),
     allowCode: async () => true,
+    allowPassword: async () => true,
     onError,
     ...overrides,
   });
@@ -39,7 +42,7 @@ export async function createTestApp(
     enqueue: async (job) => void jobs.push(job),
     webOrigin: WEB,
     trustProxyHops: 1,
-    publicConfig: { testInboxUrl: "http://localhost:8025", aiEnabled: false },
+    publicConfig: { testInboxUrl: "http://localhost:8025", aiEnabled: false, googleEnabled: true },
     checkDatabase: async () => {},
     checkRedis: async () => {},
     checkStorage: async () => {},
@@ -59,7 +62,14 @@ export async function createTestApp(
       .post("/api/auth/sign-in/email-otp")
       .set("Origin", WEB)
       .set("X-Forwarded-For", ip)
-      .send({ email, otp, ...extra });
+      .send({ email, otp, password: PASSWORD, ...extra });
+
+  const passwordLogin = (email: string, password = PASSWORD, ip = randomIp()) =>
+    request(app)
+      .post("/api/auth/sign-in/email")
+      .set("Origin", WEB)
+      .set("X-Forwarded-For", ip)
+      .send({ email, password });
 
   /** Logs in a new user and returns a function that makes requests as that user. */
   async function login(email = `${randomUUID()}@example.com`, extra: object = {}) {
@@ -77,7 +87,19 @@ export async function createTestApp(
     };
   }
 
-  return { app, database, codes, errors, jobs, storage, ai, sendCode, signIn, login };
+  return {
+    app,
+    database,
+    codes,
+    errors,
+    jobs,
+    storage,
+    ai,
+    sendCode,
+    signIn,
+    passwordLogin,
+    login,
+  };
 }
 export type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 

@@ -52,12 +52,12 @@ export default function LandingPage() {
           <ExampleBill />
         </section>
 
-        <section className="border-t py-14">
+        <section className="py-14">
           <h2 className="text-3xl font-semibold">How it works</h2>
-          <ol className="mt-8 grid gap-8 md:grid-cols-3">
+          <ol className="mt-8 grid gap-4 md:grid-cols-3">
             {STEPS.map((step, i) => (
-              <li key={step.title}>
-                <span className="bg-secondary text-secondary-foreground grid size-10 place-items-center rounded-full text-lg font-semibold">
+              <li key={step.title} className="surface p-6">
+                <span className="bg-marigold-soft grid size-10 place-items-center rounded-full text-lg font-semibold">
                   {i + 1}
                 </span>
                 <h3 className="mt-4 text-xl font-semibold">{step.title}</h3>
@@ -67,18 +67,18 @@ export default function LandingPage() {
           </ol>
         </section>
 
-        <section className="grid gap-10 border-t py-14 md:grid-cols-2">
+        <section className="grid gap-10 py-14 md:grid-cols-2">
           <div>
             <h2 className="text-3xl font-semibold">Made for Indian documents</h2>
-            <ul className="mt-6 space-y-3">
+            <ul className="mt-6 grid gap-3">
               {DOCUMENTS.map(({ icon: Icon, label }) => (
-                <li key={label} className="flex items-center gap-3 text-lg">
+                <li key={label} className="surface flex items-center gap-4 px-5 py-3.5 text-lg">
                   <Icon aria-hidden className="text-primary size-6" /> {label}
                 </li>
               ))}
             </ul>
           </div>
-          <div className="bg-secondary text-secondary-foreground self-start rounded-xl p-6">
+          <div className="bg-primary text-primary-foreground folded-corner self-start rounded-2xl p-6 sm:p-8">
             <Lock aria-hidden className="size-7" />
             <h2 className="mt-3 text-2xl font-semibold">Private by default</h2>
             <p className="mt-2 max-w-[48ch]">

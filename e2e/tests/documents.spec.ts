@@ -86,6 +86,22 @@ test("a document is read, checked, remembered, asked about and deleted", async (
   await page.getByRole("list", { name: "Sources" }).getByRole("link").first().click();
   await expect(page.getByRole("heading", { name: "What we found" })).toBeVisible();
 
+  // A suggested question, asked about one document, and a reminder from its answer.
+  await page.getByRole("link", { name: "Ask", exact: true }).click();
+  await expect(page.getByText("You could ask")).toBeVisible();
+  await shot(page, "26-ask-start", true);
+  await page.getByLabel("Look in").selectOption({ index: 1 });
+  await page.getByRole("button", { name: "When is the electricity bill due?" }).click();
+  await expect(page.getByText("Only about:")).toBeVisible();
+  await page.getByRole("button", { name: "Remind me" }).click();
+  await expect(page.getByLabel("Due date")).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+  await page.keyboard.press("Escape");
+  await shot(page, "26-ask-answer", true);
+  await page.getByLabel("Your question").fill("When is my flight to Delhi?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Look in all documents" }).click();
+  await expect(page.getByText("Name the paper or the person", { exact: false })).toBeVisible();
+
   // A phone photo goes through text recognition.
   await page.getByRole("link", { name: "Home" }).click();
   await page.getByRole("button", { name: "Add document" }).click();
@@ -126,7 +142,9 @@ test("a document is read, checked, remembered, asked about and deleted", async (
   await shot(wide, "29-document-desktop");
   await wide.getByRole("link", { name: "Ask", exact: true }).click();
   await wide.getByLabel("Earlier chats").selectOption({ index: 1 });
-  await expect(wide.getByText("When is my flight to Delhi?")).toBeVisible();
+  await expect(
+    wide.getByRole("listitem").filter({ hasText: "When is my flight to Delhi?" }),
+  ).toBeVisible();
   await shot(wide, "30-ask-desktop");
   await wide.goto("/privacy");
   await shot(wide, "31-privacy-desktop");

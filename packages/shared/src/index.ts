@@ -14,11 +14,16 @@ export const healthSchema = z.object({
 });
 export type Health = z.infer<typeof healthSchema>;
 
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 128;
+
 /** Public settings the login page needs before anyone is logged in. */
 export const publicConfigSchema = z.object({
   testInboxUrl: z.url().nullable(),
   /** False means simple built-in rules read the documents, because no AI key is set. */
   aiEnabled: z.boolean(),
+  /** False hides "Continue with Google", because no Google client is set up. */
+  googleEnabled: z.boolean(),
 });
 export type PublicConfig = z.infer<typeof publicConfigSchema>;
 
@@ -56,6 +61,17 @@ export const meSchema = z.object({
   timezone: z.string(),
 });
 export type Me = z.infer<typeof meSchema>;
+
+/** What the profile page shows on top of `Me`. */
+export const profileSchema = z.object({
+  memberSince: z.iso.datetime(),
+  documents: z.number().int(),
+  folders: z.number().int(),
+  reminders: z.number().int(),
+  hasPassword: z.boolean(),
+  hasGoogle: z.boolean(),
+});
+export type Profile = z.infer<typeof profileSchema>;
 
 export const updateMeSchema = z
   .strictObject({

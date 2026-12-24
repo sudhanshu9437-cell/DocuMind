@@ -87,7 +87,7 @@ export function Folders() {
       )}
 
       {folders?.length === 0 && (
-        <section className="bg-card mt-8 max-w-2xl rounded-xl border p-6 sm:p-8">
+        <section className="surface mt-8 max-w-2xl p-6 sm:p-8">
           <h2 className="text-2xl font-semibold">Whose papers do you look after?</h2>
           <p className="text-muted-foreground mt-1">
             Make a folder for each person or thing. Tap one to add it.
@@ -173,13 +173,13 @@ function FolderCard(props: { folder: Folder; onRename: () => void; onDelete: () 
     <li>
       <span
         className={cn(
-          "ml-3 flex w-fit items-center gap-1.5 rounded-t-lg px-3 py-1 text-sm font-medium",
+          "ml-4 flex w-fit items-center gap-1.5 rounded-t-lg px-3 py-1 text-sm font-medium",
           tab,
         )}
       >
         <Icon aria-hidden className="size-4" /> {label}
       </span>
-      <div className="bg-card flex min-h-24 items-center justify-between gap-2 rounded-xl border py-4 pr-2 pl-5 shadow-xs">
+      <div className="surface flex min-h-28 items-center justify-between gap-2 py-4 pr-2 pl-5">
         <h2 className="min-w-0 flex-1 text-2xl font-semibold break-words">
           <Link
             href={`/folders/${props.folder.id}`}

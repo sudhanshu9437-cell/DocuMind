@@ -11,9 +11,9 @@ export function DocumentCard({ document }: { document: Document }) {
     <li>
       <Link
         href={`/documents/${document.id}`}
-        className="bg-card hover:border-primary focus-visible:ring-ring flex h-full gap-4 rounded-xl border p-3 shadow-xs outline-none focus-visible:ring-3"
+        className="surface hover:border-primary focus-visible:ring-ring flex h-full gap-4 p-3 transition-colors outline-none focus-visible:ring-3"
       >
-        <span className="bg-muted grid h-24 w-18 shrink-0 place-items-center overflow-hidden rounded-md border">
+        <span className="bg-muted grid h-24 w-18 shrink-0 place-items-center overflow-hidden rounded-lg border">
           {thumbnailUrl ? (
             <img src={thumbnailUrl} alt="" className="size-full object-cover object-top" />
           ) : (

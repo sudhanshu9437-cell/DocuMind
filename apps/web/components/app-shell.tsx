@@ -1,13 +1,14 @@
 "use client";
 
 import type { Me, PublicConfig } from "@documind/shared";
-import { FolderOpen, House, LogOut, MessageCircleQuestion, Settings } from "lucide-react";
+import { FolderOpen, House, MessageCircleQuestion, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, ApiRequestError, errorMessage } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
+import { Avatar } from "./avatar";
 import { ErrorText } from "./form";
 import { Logo } from "./logo";
 import { Button } from "./ui/button";
@@ -19,9 +20,12 @@ const NAV = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-const MeContext = createContext<{ me: Me; setMe: (me: Me) => void; config: PublicConfig } | null>(
-  null,
-);
+const MeContext = createContext<{
+  me: Me;
+  setMe: (me: Me) => void;
+  config: PublicConfig;
+  signOut: () => Promise<void>;
+} | null>(null);
 
 /** The logged-in user. Only works on pages inside AppShell. */
 export function useMe() {
@@ -83,14 +87,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const signOutButton = (
-    <Button variant="ghost" onClick={signOut} className="md:w-full md:justify-start md:px-3">
-      <LogOut aria-hidden className="size-5" /> Sign out
-    </Button>
-  );
-
   return (
-    <MeContext value={{ me, setMe, config }}>
+    <MeContext value={{ me, setMe, config, signOut }}>
       <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
         <div className="bg-card flex items-center justify-between border-b px-4 py-2 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:justify-start md:border-r md:border-b-0 md:p-4">
           <Logo href="/home" />
@@ -108,23 +106,37 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "focus-visible:ring-ring flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-sm font-medium outline-none focus-visible:ring-3 md:min-h-11 md:flex-none md:flex-row md:justify-start md:gap-3 md:px-3 md:text-base",
+                    "focus-visible:ring-ring flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-sm font-medium outline-none focus-visible:ring-3 md:min-h-11 md:flex-none md:flex-row md:justify-start md:gap-3 md:px-3 md:text-base",
                     active
                       ? "text-primary md:bg-secondary"
-                      : "text-muted-foreground hover:bg-muted",
+                      : "text-muted-foreground md:hover:bg-muted",
                   )}
                 >
-                  <Icon aria-hidden className="size-5" /> {label}
+                  <span
+                    className={cn(
+                      "grid h-7 w-14 place-items-center rounded-full transition-colors md:contents",
+                      active && "bg-secondary",
+                    )}
+                  >
+                    <Icon aria-hidden className="size-5" />
+                  </span>
+                  {label}
                 </Link>
               );
             })}
           </nav>
-          <div className="md:border-t md:pt-3">
-            <p className="text-muted-foreground hidden truncate px-3 pb-1 text-sm md:block">
-              {me.email}
-            </p>
-            {signOutButton}
-          </div>
+          <Link
+            href="/profile"
+            aria-label="Profile"
+            aria-current={pathname === "/profile" ? "page" : undefined}
+            className="focus-visible:ring-ring aria-[current]:md:bg-secondary md:hover:bg-muted flex items-center gap-3 rounded-full outline-none focus-visible:ring-3 md:rounded-xl md:p-2"
+          >
+            <Avatar me={me} />
+            <span className="hidden min-w-0 md:block">
+              <span className="block truncate font-medium">{me.name || "Your profile"}</span>
+              <span className="text-muted-foreground block truncate text-sm">{me.email}</span>
+            </span>
+          </Link>
         </div>
         <main className="mx-auto w-full max-w-5xl px-5 pt-6 pb-28 md:px-10 md:py-10">
           <ErrorText>{error}</ErrorText>

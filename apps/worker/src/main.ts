@@ -56,12 +56,7 @@ const maintenanceWorker = new Worker(
   { connection: redis },
 );
 
-await maintenance.upsertJobScheduler(
-  "every-minute",
-  { every: 60_000 },
-  { opts: { removeOnComplete: true, removeOnFail: true } },
-);
-
+// Before any "await", or the "ready" event can be missed.
 for (const worker of [documentWorker, maintenanceWorker]) {
   worker.on("ready", () => log.info(`Waiting for ${worker.name} jobs`));
   worker.on("error", (error) => log.error({ code: error.name }, "Worker error"));
@@ -70,6 +65,12 @@ for (const worker of [documentWorker, maintenanceWorker]) {
     log.warn({ jobId: job?.id, error: safeError(error) }, "Job failed"),
   );
 }
+
+await maintenance.upsertJobScheduler(
+  "every-minute",
+  { every: 60_000 },
+  { opts: { removeOnComplete: true, removeOnFail: true } },
+);
 
 async function shutdown() {
   await Promise.all([documentWorker.close(), maintenanceWorker.close()]);

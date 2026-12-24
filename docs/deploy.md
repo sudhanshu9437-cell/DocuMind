@@ -72,9 +72,14 @@ S3_ACCESS_KEY_ID=
 S3_SECRET_ACCESS_KEY=
 AI_PROVIDER=gemini
 AI_API_KEY=              # paid tier, because these are real documents
+GOOGLE_CLIENT_ID=        # optional, for "Continue with Google"
+GOOGLE_CLIENT_SECRET=
 AUTH_SECRET=             # a new one: openssl rand -base64 32
 TRUST_PROXY_HOPS=1
 ```
+
+For Google login, add `https://api.example.in/api/auth/callback/google` as a redirect URI of the
+Google client and publish the app in **Google Auth Platform > Audience**. See the README for the setup.
 
 ## 5. Vercel (website)
 
@@ -87,11 +92,11 @@ NEXT_PUBLIC_API_URL=https://api.example.in
 ## 6. Check before inviting anyone
 
 1. `https://api.example.in/health` says `"status":"ok"`.
-2. Log in on a phone. The code arrives in your real inbox.
+2. Sign up on a phone. The code arrives in your real inbox.
 3. Add a PDF **and** a photo. Open "Show source" and check that the page picture shows its text. If
    letters are missing in a PDF, the server has no fonts: add the `fonts-liberation` system package.
 4. Add a reminder that is due tomorrow. The email should arrive within two minutes, and only once.
-5. Ask for 6 login codes in a row. The last one must be refused. If it is not, `TRUST_PROXY_HOPS` is wrong.
+5. Ask for 6 email codes in a row. The last one must be refused. If it is not, `TRUST_PROXY_HOPS` is wrong.
 6. Download your data, then delete the account. Check that the files are gone from R2.
 
 ## Not included yet

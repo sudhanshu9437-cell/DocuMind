@@ -35,6 +35,9 @@ export const envSchema = z
     AI_MODEL: z.string().default("gemini-helium"),
     AI_EMBEDDING_MODEL: z.string().default("gemini-embedding-2"),
     AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
+    // Leave both empty to offer only email and password.
+    GOOGLE_CLIENT_ID: z.string().trim().default(""),
+    GOOGLE_CLIENT_SECRET: z.string().trim().default(""),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5),
   })
   .refine((e) => e.NODE_ENV !== "production" || e.AUTH_SECRET !== DEV_SECRET, {
@@ -56,6 +59,10 @@ export const envSchema = z
   .refine((e) => Boolean(e.SMTP_USER) === Boolean(e.SMTP_PASSWORD), {
     path: ["SMTP_PASSWORD"],
     message: "set both SMTP_USER and SMTP_PASSWORD, or neither",
+  })
+  .refine((e) => Boolean(e.GOOGLE_CLIENT_ID) === Boolean(e.GOOGLE_CLIENT_SECRET), {
+    path: ["GOOGLE_CLIENT_SECRET"],
+    message: "set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither",
   });
 export type Env = z.infer<typeof envSchema>;
 

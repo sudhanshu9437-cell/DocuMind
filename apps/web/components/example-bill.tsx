@@ -1,7 +1,8 @@
 import { BellRing, Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 /** Shows the main idea of the product: a date on paper becomes a reminder. */
-export function ExampleBill() {
+export function ExampleBill({ onDark = false }: { onDark?: boolean }) {
   return (
     <figure className="mx-auto w-full max-w-md">
       <div className="bg-card relative rotate-[-1.5deg] rounded-md border p-6 pb-24 shadow-[0_18px_40px_-24px_oklch(0.25_0.035_168/0.5)]">
@@ -19,9 +20,17 @@ export function ExampleBill() {
           </div>
         </dl>
       </div>
-      <div className="bg-primary text-primary-foreground relative -mt-16 ml-auto w-[88%] rounded-xl p-4 shadow-lg">
+      <div
+        className={cn(
+          "relative -mt-16 ml-auto w-[88%] rounded-xl p-4 shadow-lg",
+          onDark ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground",
+        )}
+      >
         <div className="flex items-start gap-3">
-          <BellRing aria-hidden className="text-marigold mt-0.5 size-6 shrink-0" />
+          <BellRing
+            aria-hidden
+            className={cn("mt-0.5 size-6 shrink-0", !onDark && "text-marigold")}
+          />
           <div>
             <p className="text-lg leading-snug font-semibold">Pay the electricity bill</p>
             <p className="opacity-90">Due 15 Jan. We remind you on 8 Jan and 14 Jan.</p>
@@ -31,7 +40,14 @@ export function ExampleBill() {
           </div>
         </div>
       </div>
-      <figcaption className="text-muted-foreground mt-3 text-right text-sm">Example</figcaption>
+      <figcaption
+        className={cn(
+          "mt-3 text-right text-sm",
+          onDark ? "text-primary-foreground" : "text-muted-foreground",
+        )}
+      >
+        Example
+      </figcaption>
     </figure>
   );
 }

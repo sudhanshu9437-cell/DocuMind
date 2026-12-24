@@ -10,7 +10,8 @@ Your family's paperwork, understood and remembered. See [DocuMind.md](DocuMind.m
 2. It finds the type, dates and amounts, and marks where each one is on the page.
 3. You confirm, change or reject each fact. A confirmed due date offers a reminder.
 4. Reminder emails arrive 30, 7 and 1 days before, at 09:00 in your time zone.
-5. Ask questions. Answers come only from your documents, with their source.
+5. Ask questions by typing or speaking, in all documents or just one. Answers come only from your
+   documents, with their source. Set a reminder from an answer, listen to it, copy it or share it.
 
 6. With Gemini on, read any document in simple English, Hindi or Odia, and ask in those languages.
 
@@ -32,7 +33,7 @@ pnpm infra:stop   # when finished
 
 - Web: http://localhost:3000
 - API health: http://localhost:4000/health
-- Login codes, reminders and all other test emails (Mailpit): http://localhost:8025
+- Email codes, reminders and all other test emails (Mailpit): http://localhost:8025
 
 ## Better reading with Gemini (optional)
 
@@ -48,7 +49,13 @@ AI_API_KEY=your-key
 Restart `pnpm dev`, then choose "Read again" on documents you added before. On Google's free tier
 your documents may be used to improve Google's products, so use it for test documents only.
 
-## Login codes in a real inbox (optional)
+## Logging in
+
+Sign up with email and password, then type the 6-digit code from the email. After that, log in with
+email and password, or with Google. "Forgot password?" sends a code to choose a new one. Accounts made
+before passwords existed, or with Google, can use it to add a password.
+
+## Email codes in a real inbox (optional)
 
 By default no email leaves your computer: codes appear in Mailpit. To send real emails with
 Gmail, turn on 2-Step Verification, create an app password at
@@ -64,6 +71,24 @@ EMAIL_FROM=DocuMind <you@gmail.com>
 
 Save the file and restart `pnpm dev`. Set `SMTP_HOST=localhost`, `SMTP_PORT=1025` and empty the
 user and password to go back.
+
+## Continue with Google (optional)
+
+The login page shows "Continue with Google" once these two values are in `.env`:
+
+1. Open https://console.cloud.google.com and create a project.
+2. In **Google Auth Platform**, fill in the app name and your email address, and choose **External**.
+3. While the app is in testing, only the addresses you add under **Audience > Test users** can log in.
+4. Under **Clients**, create a client of type **Web application** with this authorized redirect URI:
+   `http://localhost:4000/api/auth/callback/google`
+5. Copy the client ID and secret into `.env` and restart `pnpm dev`:
+
+```bash
+GOOGLE_CLIENT_ID=your-client-id
+GOOGLE_CLIENT_SECRET=your-client-secret
+```
+
+Someone who signed up by email gets the same account when Google has the same email address.
 
 ## Checks
 

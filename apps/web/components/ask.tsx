@@ -1,23 +1,41 @@
 "use client";
 
-import type { Message, Thread } from "@documind/shared";
-import { FileText, Plus, SendHorizontal, Trash2, TriangleAlert } from "lucide-react";
+import {
+  dateIn,
+  detectLanguage,
+  upcomingDate,
+  type Citation,
+  type Message,
+  type Thread,
+} from "@documind/shared";
+import {
+  Check,
+  Copy,
+  FileText,
+  Mic,
+  Plus,
+  SearchX,
+  SendHorizontal,
+  Share2,
+  Sparkles,
+  Square,
+  Trash2,
+  TriangleAlert,
+  Volume2,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { useAction } from "@/lib/use-action";
+import { useDictation, useReadAloud } from "@/lib/speech";
+import { suggestQuestions } from "@/lib/suggestions";
 import { useLoad } from "@/lib/use-load";
 import { useMe } from "./app-shell";
 import { ConfirmDelete } from "./confirm-delete";
 import { ErrorText, selectClass, textareaClass } from "./form";
 import { Loading } from "./loading";
+import { AddReminderButton } from "./reminders";
 import { Button } from "./ui/button";
-
-const EXAMPLES = [
-  "When is the electricity bill due?",
-  "What does the health insurance cover?",
-  "When does the warranty end?",
-];
 
 interface Start {
   threadId?: string;
@@ -78,6 +96,7 @@ export function Ask(start: Start) {
       <Chat
         key={chat.key}
         start={chat.start}
+        onOpen={open}
         onAsked={async (thread) => {
           setCurrent(thread.id);
           setUrl(thread.id);
@@ -105,22 +124,30 @@ export function Ask(start: Start) {
 const setUrl = (threadId?: string) =>
   window.history.replaceState(null, "", threadId ? `/ask?thread=${threadId}` : "/ask");
 
-function Chat({ start, onAsked }: { start: Start; onAsked: (thread: Thread) => Promise<void> }) {
-  const { config } = useMe();
+function Chat(props: {
+  start: Start;
+  onOpen: (next: Start) => void;
+  onAsked: (thread: Thread) => Promise<void>;
+}) {
+  const { start, onOpen, onAsked } = props;
+  const { me, config } = useMe();
   const { data, setData, error, reload } = useLoad(async () => {
     const thread = start.threadId
       ? (await api.threads()).find((t) => t.id === start.threadId)
       : undefined;
     const documentId = thread?.documentId ?? start.documentId;
-    const [messages, document] = await Promise.all([
+    const [messages, document, documents] = await Promise.all([
       start.threadId ? api.messages(start.threadId) : [],
       documentId ? api.document(documentId) : undefined,
+      // Only a new chat offers a choice of documents and questions.
+      start.threadId ? [] : api.documents({ limit: 100 }).then((list) => list.documents),
     ]);
-    return { thread, messages, document };
+    return { thread, messages, document, documents };
   });
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState<string>();
   const { busy, error: askError, run } = useAction();
+  const dictation = useDictation(me.language, (text) => setQuestion(text.slice(0, 500)));
   const end = useRef<HTMLDivElement>(null);
   const started = useRef(false);
 
@@ -158,10 +185,11 @@ function Chat({ start, onAsked }: { start: Start; onAsked: (thread: Thread) => P
 
   if (!data) return <Loading error={error} onRetry={() => void reload()} />;
   const isEmpty = count === 0 && !asking;
+  const ready = data.documents.filter((d) => d.status === "ready");
 
   return (
     <>
-      {data.document && (
+      {data.document && !isEmpty && (
         <p className="bg-secondary mt-4 flex items-center gap-2 rounded-lg px-4 py-3">
           <FileText aria-hidden className="size-5 shrink-0" />
           <span className="min-w-0 truncate">
@@ -170,7 +198,7 @@ function Chat({ start, onAsked }: { start: Start; onAsked: (thread: Thread) => P
         </p>
       )}
       {isEmpty && (
-        <div className="mt-6">
+        <section className="surface mt-6 p-5 sm:p-6">
           <p className="text-lg">
             Answers come only from your own documents, and always show where they were found.
           </p>
@@ -179,20 +207,64 @@ function Chat({ start, onAsked }: { start: Start; onAsked: (thread: Thread) => P
               Basic search is on. Use words that are in the document, such as “due date”.
             </p>
           )}
-          {!data.document && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {EXAMPLES.map((example) => (
-                <Button key={example} variant="secondary" onClick={() => ask(example)}>
-                  {example}
-                </Button>
-              ))}
-            </div>
+          {ready.length > 0 ? (
+            <>
+              <label className="mt-5 block">
+                <span className="mb-2 block font-medium">Look in</span>
+                <select
+                  className={selectClass}
+                  value={data.document?.id ?? ""}
+                  onChange={(e) => onOpen({ documentId: e.target.value || undefined })}
+                >
+                  <option value="">All documents</option>
+                  {/* An older document, opened from its own page, may not be in the list. */}
+                  {data.document && !ready.some((d) => d.id === data.document?.id) && (
+                    <option value={data.document.id}>{data.document.title}</option>
+                  )}
+                  {ready.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <h2 className="mt-5 flex items-center gap-2 font-medium">
+                <Sparkles aria-hidden className="text-primary size-5" /> You could ask
+              </h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {suggestQuestions(data.document ? [data.document] : ready).map((example) => (
+                  <Button
+                    key={example}
+                    variant="secondary"
+                    className="h-auto min-h-11 py-2 text-left whitespace-normal"
+                    onClick={() => ask(example)}
+                  >
+                    {example}
+                  </Button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="mt-4">
+              There is nothing to search yet.{" "}
+              <Link href="/home" className="font-medium underline">
+                Add your first document
+              </Link>
+            </p>
           )}
-        </div>
+        </section>
       )}
       <ol className="mt-6 space-y-5" aria-live="polite">
-        {data.messages.map((m) => (
-          <Bubble key={m.id} message={m} />
+        {data.messages.map((m, i) => (
+          <Bubble
+            key={m.id}
+            message={m}
+            onAskEverywhere={
+              data.document && data.messages[i - 1]
+                ? () => onOpen({ question: data.messages[i - 1]!.content })
+                : undefined
+            }
+          />
         ))}
         {asking && (
           <>
@@ -208,7 +280,12 @@ function Chat({ start, onAsked }: { start: Start; onAsked: (thread: Thread) => P
           ask(question);
         }}
       >
-        <ErrorText>{askError}</ErrorText>
+        <ErrorText>{askError ?? dictation.error}</ErrorText>
+        {dictation.listening && (
+          <p role="status" className="pb-2 font-medium">
+            Listening… speak your question, then check the text and send it.
+          </p>
+        )}
         <div className="flex items-end gap-2">
           <textarea
             aria-label="Your question"
@@ -224,6 +301,22 @@ function Chat({ start, onAsked }: { start: Start; onAsked: (thread: Thread) => P
               if (!busy) ask(question);
             }}
           />
+          {dictation.supported && (
+            <Button
+              type="button"
+              size="icon"
+              variant={dictation.listening ? "default" : "outline"}
+              aria-label={dictation.listening ? "Stop listening" : "Ask by voice"}
+              disabled={busy}
+              onClick={dictation.toggle}
+            >
+              {dictation.listening ? (
+                <Square aria-hidden className="size-4 fill-current" />
+              ) : (
+                <Mic aria-hidden className="size-5" />
+              )}
+            </Button>
+          )}
           <Button type="submit" size="icon" aria-label="Send" disabled={busy || !question.trim()}>
             <SendHorizontal aria-hidden className="size-5" />
           </Button>
@@ -240,10 +333,11 @@ const Question = ({ children }: { children: string }) => (
   </li>
 );
 
-function Bubble({ message }: { message: Message }) {
+function Bubble(props: { message: Message; onAskEverywhere?: () => void }) {
+  const { message } = props;
   if (message.role === "user") return <Question>{message.content}</Question>;
   return (
-    <li className="bg-card max-w-[95%] rounded-2xl rounded-bl-sm border p-4 shadow-xs">
+    <li className="surface max-w-[95%] rounded-bl-sm p-4">
       <p className="text-lg break-words whitespace-pre-wrap">{message.content}</p>
       {message.status === "answered" && !message.confirmed && (
         <p className="bg-marigold-soft mt-3 flex gap-2 rounded-lg p-3">
@@ -272,6 +366,96 @@ function Bubble({ message }: { message: Message }) {
           ))}
         </ul>
       )}
+      {message.status === "answered" && <AnswerActions message={message} />}
+      {message.status === "not_found" && (
+        <div className="bg-muted mt-3 rounded-lg p-3">
+          <p className="flex items-center gap-2 font-medium">
+            <SearchX aria-hidden className="size-5 shrink-0" /> What you can try
+          </p>
+          <ul className="mt-1 list-disc space-y-1 pl-7">
+            <li>Name the paper or the person, such as “Papa’s health insurance”.</li>
+            <li>Check that the document is added and has finished reading.</li>
+          </ul>
+          {props.onAskEverywhere && (
+            <Button variant="outline" className="mt-3" onClick={props.onAskEverywhere}>
+              Look in all documents
+            </Button>
+          )}
+        </div>
+      )}
     </li>
+  );
+}
+
+const sourceLine = (c: Citation) => `${c.documentTitle}${c.page ? `, page ${c.page}` : ""}`;
+
+/** What can be done with an answer: a reminder, listening to it, copying and sharing it. */
+function AnswerActions({ message }: { message: Message }) {
+  const { me } = useMe();
+  const { content, citations } = message;
+  const voice = useReadAloud(content, detectLanguage(content));
+  const [note, setNote] = useState<string>();
+  const dueOn = upcomingDate(
+    content,
+    citations.map((c) => c.snippet),
+    dateIn(me.timezone),
+  );
+  const text = [content, ...new Set(citations.map((c) => `Source: ${sourceLine(c)}`))].join("\n");
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNote("Copied.");
+    } catch {
+      setNote("Could not copy. Select the text instead.");
+    }
+  }
+  async function share() {
+    try {
+      await navigator.share({ text });
+    } catch (e) {
+      // Closing the share menu is not a problem.
+      if (!(e instanceof DOMException && e.name === "AbortError")) setNote("Could not share.");
+    }
+  }
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-1">
+      {dueOn && (
+        <AddReminderButton
+          label="Remind me"
+          initial={{ title: (citations[0]?.documentTitle ?? "").slice(0, 120), dueOn }}
+          onAdded={async () => setNote("Reminder saved. You can see it on Home.")}
+        />
+      )}
+      {voice.supported && (
+        <Button variant="ghost" className="px-3" onClick={voice.toggle}>
+          {voice.speaking ? (
+            <Square aria-hidden className="size-4 fill-current" />
+          ) : (
+            <Volume2 aria-hidden className="size-5" />
+          )}
+          {voice.speaking ? "Stop" : "Listen"}
+        </Button>
+      )}
+      <Button variant="ghost" className="px-3" onClick={copy}>
+        {note === "Copied." ? (
+          <Check aria-hidden className="size-5" />
+        ) : (
+          <Copy aria-hidden className="size-5" />
+        )}
+        Copy
+      </Button>
+      {typeof navigator.share === "function" && (
+        <Button variant="ghost" className="px-3" onClick={share}>
+          <Share2 aria-hidden className="size-5" /> Share
+        </Button>
+      )}
+      {note && (
+        <p role="status" className="text-muted-foreground basis-full">
+          {note}
+        </p>
+      )}
+    </div>
   );
 }

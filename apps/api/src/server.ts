@@ -9,7 +9,7 @@ import { Redis } from "ioredis";
 import { pino } from "pino";
 import { createApp } from "./app.ts";
 import { CODE_MINUTES, createAuth } from "./auth.ts";
-import { createCodeLimit, createLimits } from "./limits.ts";
+import { createCodeLimit, createLimits, createPasswordLimit } from "./limits.ts";
 
 const log = pino({ name: "api" });
 const database = createDb(env.DATABASE_URL);
@@ -29,13 +29,17 @@ const auth = createAuth({
   secret: env.AUTH_SECRET,
   apiUrl: env.API_URL,
   webOrigin: env.APP_URL,
+  google: env.GOOGLE_CLIENT_ID
+    ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
+    : undefined,
   allowCode: createCodeLimit(redis),
-  onError: (error) => log.error({ error: safeError(error) }, "Login code email failed"),
+  allowPassword: createPasswordLimit(redis),
+  onError: (error) => log.error({ error: safeError(error) }, "Code email failed"),
   sendCode: (to, code) =>
     email.send({
       to,
-      subject: `Your ${env.APP_NAME} login code`,
-      text: `Your ${env.APP_NAME} login code is ${code}\n\nIt works once and expires in ${CODE_MINUTES} minutes. If you did not ask for it, you can ignore this email.`,
+      subject: `Your ${env.APP_NAME} code`,
+      text: `Your ${env.APP_NAME} code is ${code}\n\nUse it to confirm your email address and set your password. It works once and expires in ${CODE_MINUTES} minutes. Do not share it. If you did not ask for it, you can ignore this email.`,
     }),
 });
 
@@ -49,7 +53,11 @@ const app = createApp({
     await queue.add("read", job, documentJobOptions(job));
   },
   trustProxyHops: env.TRUST_PROXY_HOPS,
-  publicConfig: { testInboxUrl: testInboxUrl(env), aiEnabled: env.AI_PROVIDER !== "local" },
+  publicConfig: {
+    testInboxUrl: testInboxUrl(env),
+    aiEnabled: env.AI_PROVIDER !== "local",
+    googleEnabled: Boolean(env.GOOGLE_CLIENT_ID),
+  },
   webOrigin: env.APP_URL,
   checkDatabase: database.ping,
   checkRedis: () => redis.ping(),

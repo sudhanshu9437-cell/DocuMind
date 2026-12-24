@@ -1,5 +1,5 @@
 import { APP_NAME } from "@documind/config/web";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Anek_Devanagari, Anek_Latin, Anek_Odia } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
   description: "Your family's paperwork, understood and remembered.",
 };
+
+export const viewport: Viewport = { themeColor: "#0d5239" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

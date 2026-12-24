@@ -17,7 +17,7 @@ export function AccountData() {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   return (
-    <section className="bg-card mt-6 max-w-lg rounded-xl border p-6">
+    <section className="surface mt-6 max-w-2xl p-5 sm:p-6">
       <h2 className="text-2xl font-semibold">Your data</h2>
       <p className="text-muted-foreground mt-1">
         Download a ZIP with your files and everything we know, or delete it all.{" "}

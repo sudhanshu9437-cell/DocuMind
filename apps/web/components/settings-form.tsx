@@ -8,12 +8,10 @@ import { useAction } from "@/lib/use-action";
 import { useMe } from "./app-shell";
 import { ErrorText, selectClass } from "./form";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 
 export function SettingsForm() {
   const { me, setMe } = useMe();
-  const [name, setName] = useState(me.name);
   const [timezone, setTimezone] = useState(me.timezone);
   const [language, setLanguage] = useState<Language>(me.language);
   const [saved, setSaved] = useState(false);
@@ -26,7 +24,7 @@ export function SettingsForm() {
   function submit(event: FormEvent) {
     event.preventDefault();
     void run(async () => {
-      setMe(await api.updateMe({ name, timezone, language }));
+      setMe(await api.updateMe({ timezone, language }));
       setSaved(true);
     });
   }
@@ -37,24 +35,8 @@ export function SettingsForm() {
       <form
         onSubmit={submit}
         onChange={() => setSaved(false)}
-        className="bg-card mt-6 max-w-lg space-y-5 rounded-xl border p-6"
+        className="surface mt-6 max-w-2xl space-y-5 p-5 sm:p-6"
       >
-        <p>
-          <span className="text-muted-foreground block">Logged in as</span>
-          <span className="font-medium break-all">{me.email}</span>
-        </p>
-        <div className="space-y-2">
-          <Label htmlFor="name" className="text-base">
-            Your name
-          </Label>
-          <Input
-            id="name"
-            maxLength={80}
-            autoComplete="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
         <div className="space-y-2">
           <Label htmlFor="language" className="text-base">
             Language for explanations

@@ -42,7 +42,11 @@ describe("GET /health", () => {
 
 it("tells the login page where test emails go", async () => {
   const res = await request(healthy.app).get("/api/v1/config").expect(200);
-  expect(res.body).toEqual({ testInboxUrl: "http://localhost:8025", aiEnabled: false });
+  expect(res.body).toEqual({
+    testInboxUrl: "http://localhost:8025",
+    aiEnabled: false,
+    googleEnabled: true,
+  });
 });
 
 describe("errors and headers", () => {

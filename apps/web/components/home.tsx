@@ -1,7 +1,7 @@
 "use client";
 
 import { daysBetween, type Reminder } from "@documind/shared";
-import { ChevronRight, ListChecks } from "lucide-react";
+import { CalendarCheck, ChevronRight, FileUp, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -28,34 +28,41 @@ export function Home() {
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-muted-foreground text-lg">Namaste{me.name && `, ${me.name}`}</p>
-          <h1 className="text-3xl font-semibold">What is coming up</h1>
-        </div>
-        {data && data.documents.length > 0 && <AddDocumentButton onClick={() => setAdding(true)} />}
-      </div>
+      <header className="bg-primary text-primary-foreground folded-corner rounded-2xl p-6 sm:p-8">
+        <p className="pr-12 text-lg opacity-90">Namaste{me.name && `, ${me.name}`}</p>
+        <h1 className="pr-12 text-3xl font-semibold sm:text-4xl">What is coming up</h1>
+        {data && <p className="mt-2 opacity-90">{summary(data.radar)}</p>}
+        {data && data.documents.length > 0 && (
+          <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center">
+            <AskBox />
+            <AddDocumentButton variant="secondary" onClick={() => setAdding(true)} />
+          </div>
+        )}
+      </header>
       <UploadDialog open={adding} onOpenChange={setAdding} onAdded={() => void reload()} />
 
       {!data ? (
         <Loading error={error} onRetry={() => void reload()} />
       ) : (
         <>
-          {data.documents.length > 0 ? (
-            <AskBox />
-          ) : (
-            <section className="bg-card mt-8 max-w-2xl rounded-xl border p-6 sm:p-8">
-              <h2 className="text-2xl font-semibold">Add your first document</h2>
-              <p className="text-muted-foreground mt-1 mb-5">
-                Start with something that has a due date, such as an electricity bill or an
-                insurance policy. We find the dates and you check them.
-              </p>
-              <AddDocumentButton size="lg" onClick={() => setAdding(true)} />
+          {data.documents.length === 0 && (
+            <section className="surface mt-6 flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
+              <span className="bg-marigold-soft grid size-16 shrink-0 place-items-center rounded-2xl">
+                <FileUp aria-hidden className="size-8" />
+              </span>
+              <div>
+                <h2 className="text-2xl font-semibold">Add your first document</h2>
+                <p className="text-muted-foreground mt-1 mb-5 max-w-[56ch]">
+                  Start with something that has a due date, such as an electricity bill or an
+                  insurance policy. We find the dates and you check them.
+                </p>
+                <AddDocumentButton size="lg" onClick={() => setAdding(true)} />
+              </div>
             </section>
           )}
 
           {data.radar.toReview.length > 0 && (
-            <section className="bg-marigold-soft mt-8 rounded-xl p-4 sm:p-5">
+            <section className="bg-marigold-soft mt-6 rounded-2xl p-5 sm:p-6">
               <h2 className="flex items-center gap-2 text-xl font-semibold">
                 <ListChecks aria-hidden className="size-6" /> Please check what we found
               </h2>
@@ -100,6 +107,17 @@ export function Home() {
   );
 }
 
+/** One line that says whether anything needs attention now. */
+function summary({ today, reminders }: { today: string; reminders: Reminder[] }) {
+  const days = reminders.map((r) => daysBetween(today, r.dueOn));
+  const overdue = days.filter((d) => d < 0).length;
+  const soon = days.filter((d) => d >= 0 && d <= 7).length;
+  if (overdue + soon === 0) return "Nothing needs you this week.";
+  return [overdue && `${overdue} overdue`, soon && `${soon} due in the next 7 days`]
+    .filter(Boolean)
+    .join(", ");
+}
+
 function AskBox() {
   const router = useRouter();
   const [question, setQuestion] = useState("");
@@ -108,16 +126,19 @@ function AskBox() {
     if (question.trim()) router.push(`/ask?q=${encodeURIComponent(question.trim())}`);
   }
   return (
-    <form onSubmit={submit} className="mt-6 flex max-w-2xl gap-2">
+    <form onSubmit={submit} className="flex flex-1 gap-2">
       <Input
         aria-label="Ask about your documents"
         placeholder="When does the car insurance expire?"
         maxLength={500}
-        className="bg-card"
+        className="bg-card text-foreground"
         value={question}
         onChange={(e) => setQuestion(e.target.value)}
       />
-      <Button type="submit" variant="secondary">
+      <Button
+        type="submit"
+        className="border-primary-foreground/50 hover:bg-primary-foreground/15 bg-transparent"
+      >
         Ask
       </Button>
     </form>
@@ -139,7 +160,10 @@ function Radar(props: { today: string; reminders: Reminder[]; onChanged: () => P
         <AddReminderButton onAdded={props.onChanged} />
       </div>
       {groups.length === 0 && (
-        <p className="text-muted-foreground mt-2">Nothing is due in the next 90 days.</p>
+        <p className="surface text-muted-foreground mt-4 flex items-center gap-3 p-5">
+          <CalendarCheck aria-hidden className="text-primary size-6 shrink-0" />
+          Nothing is due in the next 90 days.
+        </p>
       )}
       {groups.map((group) => (
         <div key={group.title} className="mt-5">

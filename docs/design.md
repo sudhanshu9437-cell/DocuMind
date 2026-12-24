@@ -11,7 +11,7 @@ Status: **approved.** Steps 1 to 9 are built. Step 10 (deployment) is described 
 | 3   | Password-protected PDFs fail with a clear message (`password_protected`).                                                                                                                                 |
 | 4   | HEIC photos are rejected with a clear message in version 1.                                                                                                                                               |
 | 5   | A small evaluation set starts in step 4 and grows to about 100 documents by step 8.                                                                                                                       |
-| 6   | Login is by email OTP only.                                                                                                                                                                               |
+| 6   | Login is by email and password, or Google. An emailed code proves the address when a password is set.                                                                                                     |
 | 7   | Q&A may use unconfirmed facts, but labels them "not confirmed yet".                                                                                                                                       |
 | 8   | Reminders default to 30, 7 and 1 days before the date, at 09:00 in the user's own time zone.                                                                                                              |
 
@@ -54,33 +54,34 @@ Base path `/api/v1`. JSON only. Login uses a secure session cookie. Lists use `?
 
 Errors always look like `{ "error": { "code": "not_found", "message": "Not found." } }`. Asking for another user's item returns **404**, so its existence is not revealed.
 
-| Method and path                                           | Purpose                                                                                                      |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `GET /health`                                             | Database, Redis and storage status (no login, outside the base path)                                         |
-| `GET /config`                                             | Public settings for the login page: the test inbox address, or null when emails are real                     |
-| `/api/auth/*`                                             | Better Auth: send code, verify code, session, sign out. Every other Better Auth route returns 404            |
-| `GET /me`, `PATCH /me`                                    | Profile, language                                                                                            |
-| `GET /folders`, `POST /folders`                           | List, create                                                                                                 |
-| `PATCH /folders/:id`, `DELETE /folders/:id`               | Rename, delete (its documents become unfiled)                                                                |
-| `POST /documents`                                         | Body: filename, mimeType, sizeBytes, folderId. Returns the document and a signed upload URL                  |
-| `POST /documents/:id/complete`                            | Checks size and file signature, then queues processing                                                       |
-| `GET /documents`, `GET /documents/:id`                    | List (filter by folder, type, status), detail with status                                                    |
-| `PATCH /documents/:id`                                    | Title, folder, document type                                                                                 |
-| `POST /documents/:id/retry`                               | Retry a failed document                                                                                      |
-| `DELETE /documents/:id`                                   | Delete everywhere                                                                                            |
-| `GET /documents/:id/file`                                 | Short-lived signed URL for the original                                                                      |
-| `GET /documents/:id/pages/:n`                             | Page text and signed image URL                                                                               |
-| (part of `GET /documents/:id`)                            | Facts with evidence                                                                                          |
-| `PATCH /fields/:id`                                       | Confirm, edit or reject                                                                                      |
-| `GET /radar?days=90`                                      | Everything due or expiring                                                                                   |
-| `GET /reminders`, `POST /reminders`                       | List, create                                                                                                 |
-| `PATCH /reminders/:id`, `DELETE /reminders/:id`           | Confirm, snooze, mark done, delete                                                                           |
-| `GET /threads`, `POST /threads`                           | Chats                                                                                                        |
-| `GET /threads/:id/messages`, `POST /threads/:id/messages` | History, ask a question. The answer has `status` (`answered`, `not_found`), citations and a `confirmed` flag |
-| `GET /account/export`                                     | Download a ZIP with all data (JSON) and original files                                                       |
-| `DELETE /account`                                         | Delete the account and all data                                                                              |
+| Method and path                                           | Purpose                                                                                                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /health`                                             | Database, Redis and storage status (no login, outside the base path)                                                                             |
+| `GET /config`                                             | Public settings for the login page: the test inbox address, or null when emails are real                                                         |
+| `/api/auth/*`                                             | Better Auth: send code, set a password with the code, password login, Google login, session, sign out. Every other Better Auth route returns 404 |
+| `GET /me`, `PATCH /me`                                    | Profile, language                                                                                                                                |
+| `GET /me/profile`                                         | Counts, join date and ways to log in, for the profile page                                                                                       |
+| `GET /folders`, `POST /folders`                           | List, create                                                                                                                                     |
+| `PATCH /folders/:id`, `DELETE /folders/:id`               | Rename, delete (its documents become unfiled)                                                                                                    |
+| `POST /documents`                                         | Body: filename, mimeType, sizeBytes, folderId. Returns the document and a signed upload URL                                                      |
+| `POST /documents/:id/complete`                            | Checks size and file signature, then queues processing                                                                                           |
+| `GET /documents`, `GET /documents/:id`                    | List (filter by folder, type, status), detail with status                                                                                        |
+| `PATCH /documents/:id`                                    | Title, folder, document type                                                                                                                     |
+| `POST /documents/:id/retry`                               | Retry a failed document                                                                                                                          |
+| `DELETE /documents/:id`                                   | Delete everywhere                                                                                                                                |
+| `GET /documents/:id/file`                                 | Short-lived signed URL for the original                                                                                                          |
+| `GET /documents/:id/pages/:n`                             | Page text and signed image URL                                                                                                                   |
+| (part of `GET /documents/:id`)                            | Facts with evidence                                                                                                                              |
+| `PATCH /fields/:id`                                       | Confirm, edit or reject                                                                                                                          |
+| `GET /radar?days=90`                                      | Everything due or expiring                                                                                                                       |
+| `GET /reminders`, `POST /reminders`                       | List, create                                                                                                                                     |
+| `PATCH /reminders/:id`, `DELETE /reminders/:id`           | Confirm, snooze, mark done, delete                                                                                                               |
+| `GET /threads`, `POST /threads`                           | Chats                                                                                                                                            |
+| `GET /threads/:id/messages`, `POST /threads/:id/messages` | History, ask a question. The answer has `status` (`answered`, `not_found`), citations and a `confirmed` flag                                     |
+| `GET /account/export`                                     | Download a ZIP with all data (JSON) and original files                                                                                           |
+| `DELETE /account`                                         | Delete the account and all data                                                                                                                  |
 
-**Limits (starting values):** 20 MB per file, 50 pages per document, signed URLs valid for 5 minutes, and rate limits on login codes, uploads and questions. Login codes: valid 5 minutes, 3 guesses, 5 requests a minute per IP address and 5 codes per 15 minutes per email address.
+**Limits (starting values):** 20 MB per file, 50 pages per document, signed URLs valid for 5 minutes, and rate limits on email codes, passwords, uploads and questions. Passwords: 8 to 128 characters, 10 attempts per 15 minutes per email address. Email codes: valid 5 minutes, 3 guesses, 5 requests a minute per IP address and 5 codes per 15 minutes per email address.
 
 ## 4. When each table is built
 

@@ -42,6 +42,14 @@ describe("parseEnv", () => {
     );
   });
 
+  it("needs the Google client ID and secret together", () => {
+    expect(() => parseEnv({ ...valid, GOOGLE_CLIENT_ID: "id" })).toThrow("GOOGLE_CLIENT_SECRET");
+    expect(() => parseEnv({ ...valid, GOOGLE_CLIENT_SECRET: "x" })).toThrow("GOOGLE_CLIENT_ID");
+    expect(
+      parseEnv({ ...valid, GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "x" }).GOOGLE_CLIENT_ID,
+    ).toBe("id");
+  });
+
   it("only points to the test inbox when emails are not really delivered", () => {
     const dev = {
       NODE_ENV: "development",

@@ -59,6 +59,28 @@ export function findDates(text: string): { iso: string; raw: string; index: numb
   return found.sort((a, b) => a.index - b.index);
 }
 
+/**
+ * The first date in an answer that is still ahead, or null. Hindi and Odia month names are not
+ * read. Then a date from the quoted sources counts if its day and year are in the answer.
+ */
+export function upcomingDate(answer: string, quotes: string[], today: string): string | null {
+  const numbers = answer
+    .replace(/[\u0966-\u096f]/g, (d) => String(d.charCodeAt(0) - 0x0966))
+    .replace(/[\u0b66-\u0b6f]/g, (d) => String(d.charCodeAt(0) - 0x0b66))
+    .match(/\d+/g)
+    ?.map(Number);
+  let dates = findDates(answer).map((d) => d.iso);
+  if (dates.length === 0) {
+    dates = quotes
+      .flatMap((quote) => findDates(quote).map((d) => d.iso))
+      .filter((iso) => {
+        const [year, , day] = iso.split("-").map(Number);
+        return numbers?.includes(year!) && numbers.includes(day!);
+      });
+  }
+  return dates.find((iso) => iso > today) ?? null;
+}
+
 /** "15 Jan 2027" */
 export function formatDate(iso: string): string {
   const [year, month, day] = iso.split("-").map(Number);

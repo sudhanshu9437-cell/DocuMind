@@ -11,6 +11,7 @@ import {
   meSchema,
   messageListSchema,
   pageSchema,
+  profileSchema,
   publicConfigSchema,
   radarSchema,
   reminderListSchema,
@@ -65,6 +66,7 @@ async function call(method: string, path: string, body?: unknown): Promise<unkno
 export const api = {
   config: async () => publicConfigSchema.parse(await call("GET", "/config")),
   me: async () => meSchema.parse(await call("GET", "/me")),
+  profile: async () => profileSchema.parse(await call("GET", "/me/profile")),
   updateMe: async (input: UpdateMe) => meSchema.parse(await call("PATCH", "/me", input)),
   folders: async () => folderListSchema.parse(await call("GET", "/folders")).folders,
   createFolder: async (input: CreateFolder) =>

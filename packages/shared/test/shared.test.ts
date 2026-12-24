@@ -13,6 +13,7 @@ import {
   normalizeAmount,
   reminderTitle,
   zonedTime,
+  upcomingDate,
 } from "../src/index.ts";
 
 describe("dates", () => {
@@ -123,4 +124,18 @@ it("suggests reminders only for dates that need action", () => {
   expect(reminderTitle("electricity_bill", "bill_date", "Bill date")).toBeNull();
   expect(reminderTitle("other", "date_1", "Last date to apply")).toBe("Last date to apply");
   expect(reminderTitle("other", "date_1", "Issue date")).toBeNull();
+});
+
+describe("upcomingDate", () => {
+  const today = "2026-12-24";
+  it.each([
+    ["Due date: 15 Jan 2027.", [], "2027-01-15"],
+    ["It started on 1 Jan 2026 and ends on 31 Dec 2026.", [], "2026-12-31"],
+    ["It ended on 1 Jan 2026.", [], null],
+    ["The amount is 1,486.", ["Due Date: 15/01/2027"], null],
+    ["यह 31 मार्च 2027 को खत्म होगा।", ["Valid until 31/03/2027"], "2027-03-31"],
+    ["ଏହା ୩୧ ମାର୍ଚ୍ଚ ୨୦୨୭ ରେ ଶେଷ ହେବ।", ["Valid until 31/03/2027"], "2027-03-31"],
+  ])("finds the date in %j", (answer, quotes, expected) => {
+    expect(upcomingDate(answer, quotes, today)).toBe(expected);
+  });
 });

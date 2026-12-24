@@ -72,7 +72,7 @@ export function ReminderItem(props: {
     }).format(new Date(r.remindAt));
 
   return (
-    <li className="bg-card flex gap-4 rounded-xl border p-4 shadow-xs">
+    <li className="surface flex gap-4 p-4">
       <DateBlock iso={r.dueOn} urgent={days <= 7 && r.status !== "done"} />
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
@@ -189,20 +189,26 @@ function DateBlock({ iso, urgent }: { iso: string; urgent: boolean }) {
   );
 }
 
-export function AddReminderButton({ onAdded }: { onAdded: () => Promise<void> }) {
+export function AddReminderButton(props: {
+  onAdded: () => Promise<void>;
+  label?: string;
+  /** Filled in already, but the user can change it before saving. */
+  initial?: { title: string; dueOn: string };
+}) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline">
-          <BellPlus aria-hidden className="size-5" /> Add reminder
+          <BellPlus aria-hidden className="size-5" /> {props.label ?? "Add reminder"}
         </Button>
       </DialogTrigger>
       <DialogContent className="p-6 text-base">
         <ReminderForm
+          initial={props.initial}
           onSaved={async () => {
             setOpen(false);
-            await onAdded();
+            await props.onAdded();
           }}
         />
       </DialogContent>
@@ -210,9 +216,14 @@ export function AddReminderButton({ onAdded }: { onAdded: () => Promise<void> })
   );
 }
 
-function ReminderForm(props: { reminder?: Reminder; onSaved: () => Promise<void> }) {
-  const [title, setTitle] = useState(props.reminder?.title ?? "");
-  const [dueOn, setDueOn] = useState(props.reminder?.dueOn ?? "");
+function ReminderForm(props: {
+  reminder?: Reminder;
+  initial?: { title: string; dueOn: string };
+  onSaved: () => Promise<void>;
+}) {
+  const initial = props.reminder ?? props.initial;
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [dueOn, setDueOn] = useState(initial?.dueOn ?? "");
   const [recurrence, setRecurrence] = useState<Recurrence>(props.reminder?.recurrence ?? "none");
   const { busy, error, run } = useAction();
 

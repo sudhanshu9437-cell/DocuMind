@@ -1,7 +1,8 @@
 import { schema, type Db } from "@documind/db";
-import { nextReminderAt, updateMeSchema } from "@documind/shared";
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { nextReminderAt, updateMeSchema, type Profile } from "@documind/shared";
+import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { Router } from "express";
+import { notFound } from "../errors.ts";
 import { currentUser } from "../session.ts";
 
 export function meRoutes(db: Db) {
@@ -9,6 +10,31 @@ export function meRoutes(db: Db) {
 
   router.get("/", (_req, res) => {
     res.json(currentUser(res));
+  });
+
+  router.get("/profile", async (_req, res) => {
+    const { id } = currentUser(res);
+    const { users, accounts, documents, folders, reminders } = schema;
+    const [[user], logins, documentCount, folderCount, reminderCount] = await Promise.all([
+      db.select({ createdAt: users.createdAt }).from(users).where(eq(users.id, id)),
+      db.select({ provider: accounts.providerId }).from(accounts).where(eq(accounts.userId, id)),
+      db.$count(documents, and(eq(documents.userId, id), ne(documents.status, "pending_upload"))),
+      db.$count(folders, eq(folders.userId, id)),
+      db.$count(
+        reminders,
+        and(eq(reminders.userId, id), inArray(reminders.status, ["scheduled", "sent", "snoozed"])),
+      ),
+    ]);
+    if (!user) throw notFound();
+    const body: Profile = {
+      memberSince: user.createdAt.toISOString(),
+      documents: documentCount,
+      folders: folderCount,
+      reminders: reminderCount,
+      hasPassword: logins.some((l) => l.provider === "credential"),
+      hasGoogle: logins.some((l) => l.provider === "google"),
+    };
+    res.json(body);
   });
 
   router.patch("/", async (req, res) => {
