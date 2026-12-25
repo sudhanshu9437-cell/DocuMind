@@ -30,6 +30,7 @@ import { useAction } from "@/lib/use-action";
 import { useDictation, useReadAloud } from "@/lib/speech";
 import { suggestQuestions } from "@/lib/suggestions";
 import { useLoad } from "@/lib/use-load";
+import { cn } from "@/lib/utils";
 import { useMe } from "./app-shell";
 import { ConfirmDelete } from "./confirm-delete";
 import { ErrorText, selectClass, textareaClass } from "./form";
@@ -146,6 +147,7 @@ function Chat(props: {
   });
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState<string>();
+  const [newest, setNewest] = useState<string>();
   const { busy, error: askError, run } = useAction();
   const dictation = useDictation(me.language, (text) => setQuestion(text.slice(0, 500)));
   const end = useRef<HTMLDivElement>(null);
@@ -162,6 +164,7 @@ function Chat(props: {
         setData((d) => d && { ...d, thread });
         const added = await api.ask(thread.id, text.trim());
         setData((d) => d && { ...d, messages: [...d.messages, ...added] });
+        setNewest(added.at(-1)?.id);
         await onAsked(thread);
       } catch (e) {
         setQuestion(text);
@@ -259,6 +262,7 @@ function Chat(props: {
           <Bubble
             key={m.id}
             message={m}
+            isNew={m.id === newest}
             onAskEverywhere={
               data.document && data.messages[i - 1]
                 ? () => onOpen({ question: data.messages[i - 1]!.content })
@@ -268,8 +272,19 @@ function Chat(props: {
         ))}
         {asking && (
           <>
-            <Question>{asking}</Question>
-            <li role="status">Looking in your documents…</li>
+            <Question isNew>{asking}</Question>
+            <li role="status" className="flex items-center gap-3">
+              <span aria-hidden className="flex gap-1">
+                {[0, 200, 400].map((delay) => (
+                  <span
+                    key={delay}
+                    className="bg-primary animate-dot size-2 rounded-full"
+                    style={{ animationDelay: `${delay}ms` }}
+                  />
+                ))}
+              </span>
+              Looking in your documents…
+            </li>
           </>
         )}
       </ol>
@@ -307,6 +322,7 @@ function Chat(props: {
               size="icon"
               variant={dictation.listening ? "default" : "outline"}
               aria-label={dictation.listening ? "Stop listening" : "Ask by voice"}
+              className={cn(dictation.listening && "animate-listen")}
               disabled={busy}
               onClick={dictation.toggle}
             >
@@ -327,17 +343,24 @@ function Chat(props: {
   );
 }
 
-const Question = ({ children }: { children: string }) => (
-  <li className="bg-primary text-primary-foreground ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm px-4 py-2.5 text-lg break-words whitespace-pre-wrap">
+const arriving = "animate-in fade-in slide-in-from-bottom-3 duration-300";
+
+const Question = ({ children, isNew }: { children: string; isNew?: boolean }) => (
+  <li
+    className={cn(
+      "bg-primary text-primary-foreground ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm px-4 py-2.5 text-lg break-words whitespace-pre-wrap",
+      isNew && arriving,
+    )}
+  >
     {children}
   </li>
 );
 
-function Bubble(props: { message: Message; onAskEverywhere?: () => void }) {
+function Bubble(props: { message: Message; isNew: boolean; onAskEverywhere?: () => void }) {
   const { message } = props;
   if (message.role === "user") return <Question>{message.content}</Question>;
   return (
-    <li className="surface max-w-[95%] rounded-bl-sm p-4">
+    <li className={cn("surface max-w-[95%] rounded-bl-sm p-4", props.isNew && arriving)}>
       <p className="text-lg break-words whitespace-pre-wrap">{message.content}</p>
       {message.status === "answered" && !message.confirmed && (
         <p className="bg-marigold-soft mt-3 flex gap-2 rounded-lg p-3">

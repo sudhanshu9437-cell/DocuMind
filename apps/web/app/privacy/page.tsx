@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Your data" };
 const SECTIONS = [
   {
     title: "What we keep",
-    text: "Your email address, your password in a scrambled form that we cannot read, the files you add, the text and facts we find in them, your reminders and your chats. We use them only to run this app for you. There are no ads and we do not sell data.",
+    text: "Your email address and username, your password in a scrambled form that we cannot read, the files you add, the text and facts we find in them, your reminders and your chats. We use them only to run this app for you. There are no ads and we do not sell data.",
   },
   {
     title: "Logging in with Google",
@@ -27,7 +27,7 @@ const SECTIONS = [
   },
   {
     title: "Who can see your documents",
-    text: "Only your account can open them in the app. Links to files stop working after 5 minutes. The person who runs this server can technically reach stored data.",
+    text: "Only your account can open them in the app, unless you share one. The person you share a document with sees your name and username, but not your email address. They see the document, its original file and the facts found in it, and can download it or save their own copy, which stays with them when you stop sharing. If you share with an email address, we keep that address until you stop sharing or delete the document. Links to files stop working after 5 minutes. The person who runs this server can technically reach stored data.",
   },
   {
     title: "Mistakes",

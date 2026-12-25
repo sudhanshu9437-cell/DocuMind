@@ -1,7 +1,7 @@
 import { BellRing, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Shows the main idea of the product: a date on paper becomes a reminder. */
+/** Shows the main idea of the product: a date on paper is marked, then becomes a reminder. */
 export function ExampleBill({ onDark = false }: { onDark?: boolean }) {
   return (
     <figure className="mx-auto w-full max-w-md">
@@ -14,7 +14,7 @@ export function ExampleBill({ onDark = false }: { onDark?: boolean }) {
           <Row label="Consumer number" value="•••• 4821" />
           <Row label="Units used" value="214" />
           <Row label="Amount due" value="₹1,486" />
-          <div className="bg-marigold/45 -mx-2 flex justify-between rounded px-2 py-1 font-semibold">
+          <div className="marker -mx-2 flex [animation-delay:500ms] justify-between rounded px-2 py-1 font-semibold">
             <dt>Due date</dt>
             <dd className="tabular-nums">15 Jan 2027</dd>
           </div>
@@ -22,14 +22,17 @@ export function ExampleBill({ onDark = false }: { onDark?: boolean }) {
       </div>
       <div
         className={cn(
-          "relative -mt-16 ml-auto w-[88%] rounded-xl p-4 shadow-lg",
+          "animate-in fade-in slide-in-from-bottom-6 fill-mode-backwards relative -mt-16 ml-auto w-[88%] rounded-xl p-4 shadow-lg delay-1000 duration-500",
           onDark ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground",
         )}
       >
         <div className="flex items-start gap-3">
           <BellRing
             aria-hidden
-            className={cn("mt-0.5 size-6 shrink-0", !onDark && "text-marigold")}
+            className={cn(
+              "animate-ring-bell mt-0.5 size-6 shrink-0 origin-top",
+              !onDark && "text-marigold",
+            )}
           />
           <div>
             <p className="text-lg leading-snug font-semibold">Pay the electricity bill</p>

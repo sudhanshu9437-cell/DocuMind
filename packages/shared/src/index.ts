@@ -53,8 +53,32 @@ export function isTimeZone(value: string): boolean {
 }
 export const DEFAULT_TIME_ZONE = "Asia/Kolkata";
 
+/** Names that could be mistaken for the app itself. */
+const RESERVED = ["admin", "administrator", "documind", "support", "help", "security", "official"];
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .transform((value) => value.replace(/^@/, ""))
+  .pipe(
+    z
+      .string()
+      .regex(
+        /^[a-z][a-z0-9_]{2,19}$/,
+        "A username has 3 to 20 letters, numbers or _ and starts with a letter.",
+      )
+      .refine((value) => !RESERVED.includes(value), "This username is not available."),
+  );
+/** A first username, which the user can change. Never made from the email address. */
+export function newUsername(name = ""): string {
+  const first = name.trim().split(/\s+/)[0]!.toLowerCase();
+  const letters = first.replace(/[^a-z0-9]/g, "").replace(/^[0-9]+/, "");
+  return `${letters.slice(0, 14) || "user"}${Math.floor(100_000 + Math.random() * 900_000)}`;
+}
+
 export const meSchema = z.object({
   id: z.uuid(),
+  username: z.string(),
   email: z.string(),
   name: z.string(),
   language: languageSchema,
@@ -76,6 +100,7 @@ export type Profile = z.infer<typeof profileSchema>;
 export const updateMeSchema = z
   .strictObject({
     name: z.string().trim().max(80),
+    username: usernameSchema,
     language: languageSchema,
     timezone: z.string().refine(isTimeZone, "Choose a valid time zone."),
   })

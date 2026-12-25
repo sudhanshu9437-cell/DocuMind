@@ -170,27 +170,32 @@ function FolderCard(props: { folder: Folder; onRename: () => void; onDelete: () 
   const { name, kind } = props.folder;
   const { label, icon: Icon, tab } = KINDS[kind];
   return (
-    <li>
+    <li className="group animate-in fade-in slide-in-from-bottom-2 duration-300">
       <span
         className={cn(
-          "ml-4 flex w-fit items-center gap-1.5 rounded-t-lg px-3 py-1 text-sm font-medium",
+          "ml-4 flex origin-bottom transition-transform duration-200 group-hover:scale-y-110 w-fit items-center gap-1.5 rounded-t-lg px-3 py-1 text-sm font-medium",
           tab,
         )}
       >
         <Icon aria-hidden className="size-4" /> {label}
       </span>
-      <div className="surface flex min-h-28 items-center justify-between gap-2 py-4 pr-2 pl-5">
+      <div className="surface lift relative flex min-h-28 items-center justify-between gap-2 py-4 pr-2 pl-5">
         <h2 className="min-w-0 flex-1 text-2xl font-semibold break-words">
           <Link
             href={`/folders/${props.folder.id}`}
-            className="focus-visible:ring-ring block rounded-lg py-3 outline-none hover:underline focus-visible:ring-3"
+            className="focus-visible:ring-ring block rounded-lg py-3 outline-none after:absolute after:inset-0 hover:underline focus-visible:ring-3"
           >
             {name}
           </Link>
         </h2>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={`Options for ${name}`}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Options for ${name}`}
+              className="relative z-1"
+            >
               <MoreVertical aria-hidden className="size-5" />
             </Button>
           </DropdownMenuTrigger>

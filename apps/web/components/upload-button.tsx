@@ -142,7 +142,7 @@ function UploadForm(props: { folderId: string | null; onAdded: () => void; onClo
             <li key={u.key} className="bg-muted rounded-lg p-3">
               <p className="flex items-center gap-2">
                 {u.document && (
-                  <CheckCircle2 aria-hidden className="text-primary size-5 shrink-0" />
+                  <CheckCircle2 aria-hidden className="text-primary animate-pop size-5 shrink-0" />
                 )}
                 {u.error && <XCircle aria-hidden className="text-destructive size-5 shrink-0" />}
                 <span className="min-w-0 flex-1 truncate font-medium">{u.name}</span>

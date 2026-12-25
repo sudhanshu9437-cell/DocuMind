@@ -38,7 +38,7 @@ export async function createTestApp(
     auth,
     storage,
     ai,
-    limits: { read: async () => true, question: async () => true },
+    limits: { read: async () => true, question: async () => true, share: async () => true },
     enqueue: async (job) => void jobs.push(job),
     webOrigin: WEB,
     trustProxyHops: 1,

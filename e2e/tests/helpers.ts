@@ -30,6 +30,10 @@ export async function readCode(email: string): Promise<string> {
 
 /** Creates an account, which also logs in. */
 export async function logIn(page: Page, email: string) {
+  // All tests share one IP address, so together they would run into the login limits.
+  const database = createDb(env.DATABASE_URL, { max: 1 });
+  await database.db.delete(schema.rateLimits);
+  await database.close();
   await page.goto("/login");
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.getByLabel("Email address").fill(email);

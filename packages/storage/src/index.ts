@@ -1,4 +1,5 @@
 import {
+  CopyObjectCommand,
   CreateBucketCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
@@ -76,14 +77,14 @@ export function createStorage(options: {
         signableHeaders: new Set(["host", "content-type", "content-length"]),
       }),
 
-    signDownload: (Key: string, filename?: string) =>
+    signDownload: (Key: string, filename?: string, mode: "inline" | "attachment" = "inline") =>
       getSignedUrl(
         client,
         new GetObjectCommand({
           Bucket,
           Key,
           ...(filename && {
-            ResponseContentDisposition: `inline; filename*=UTF-8''${encodeURIComponent(filename)}`,
+            ResponseContentDisposition: `${mode}; filename*=UTF-8''${encodeURIComponent(filename)}`,
           }),
         }),
         { expiresIn: URL_SECONDS },
@@ -106,6 +107,12 @@ export function createStorage(options: {
 
     put: async (Key: string, Body: Uint8Array, ContentType: string) => {
       await client.send(new PutObjectCommand({ Bucket, Key, Body, ContentType }));
+    },
+
+    copy: async (from: string, to: string) => {
+      await client.send(
+        new CopyObjectCommand({ Bucket, Key: to, CopySource: `${Bucket}/${from}` }),
+      );
     },
 
     async deletePrefix(Prefix: string) {

@@ -13,7 +13,10 @@ Your family's paperwork, understood and remembered. See [DocuMind.md](DocuMind.m
 5. Ask questions by typing or speaking, in all documents or just one. Answers come only from your
    documents, with their source. Set a reminder from an answer, listen to it, copy it or share it.
 
-6. With Gemini on, read any document in simple English, Hindi or Odia, and ask in those languages.
+6. Share a document with another person by username, or by email address if they have no account yet.
+   The Shared page lists what you received and sent. The other person can read a document, download it
+   or save their own copy. They cannot change yours.
+7. With Gemini on, read any document in simple English, Hindi or Odia, and ask in those languages.
 
 ## First-time setup
 

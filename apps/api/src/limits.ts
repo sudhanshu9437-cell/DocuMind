@@ -21,12 +21,15 @@ export interface Limits {
   /** Adding a file or reading one again. */
   read: Limit;
   question: Limit;
+  /** Giving someone else access to a document. */
+  share: Limit;
 }
 
 export function createLimits(redis: Redis): Limits {
   return {
     read: createLimit(redis, { name: "read", max: 100, windowSeconds: 60 * 60 }),
     question: createLimit(redis, { name: "question", max: 60, windowSeconds: 60 * 60 }),
+    share: createLimit(redis, { name: "share", max: 30, windowSeconds: 60 * 60 }),
   };
 }
 

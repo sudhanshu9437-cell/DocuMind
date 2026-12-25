@@ -9,7 +9,7 @@ import { HttpError } from "../errors.ts";
 import { currentUser } from "../session.ts";
 
 const { users, folders, documents, documentPages, extractedFields, reminders } = schema;
-const { documentExplanations } = schema;
+const { documentExplanations, documentShares } = schema;
 const { chatThreads, chatMessages, auditEvents, fileDeletions, verifications } = schema;
 
 export function accountRoutes(deps: {
@@ -33,6 +33,7 @@ export function accountRoutes(deps: {
         .select()
         .from(documentExplanations)
         .where(eq(documentExplanations.userId, id)),
+      shares: await db.select().from(documentShares).where(eq(documentShares.userId, id)),
       reminders: await db.select().from(reminders).where(eq(reminders.userId, id)),
       chats: await db.select().from(chatThreads).where(eq(chatThreads.userId, id)),
       messages: await db
@@ -93,6 +94,10 @@ export function accountRoutes(deps: {
       // All other tables follow the user through foreign keys.
       await tx.delete(users).where(eq(users.id, user.id));
       await tx.insert(fileDeletions).values({ prefix: userPrefix(user.id) });
+      // What others shared with this address. A new account with it starts empty.
+      await tx
+        .delete(documentShares)
+        .where(eq(documentShares.recipientEmail, user.email.toLowerCase()));
       const escaped = user.email.replace(/[\\%_]/g, "\\$&");
       await tx
         .delete(verifications)

@@ -78,6 +78,13 @@ Errors always look like `{ "error": { "code": "not_found", "message": "Not found
 | `PATCH /reminders/:id`, `DELETE /reminders/:id`           | Confirm, snooze, mark done, delete                                                                                                               |
 | `GET /threads`, `POST /threads`                           | Chats                                                                                                                                            |
 | `GET /threads/:id/messages`, `POST /threads/:id/messages` | History, ask a question. The answer has `status` (`answered`, `not_found`), citations and a `confirmed` flag                                     |
+| `GET`, `POST /documents/:id/shares`                       | For the owner: who can see a document, share it with a username or email address                                                                 |
+| `DELETE /documents/:id/shares/:shareId`                   | Stop sharing                                                                                                                                     |
+| `GET /shared`, `GET /shared/:id`                          | For the other person: documents shared with them. The id is the share's, not the document's                                                      |
+| `GET /shared/sent`                                        | What the user shared, one entry per person                                                                                                       |
+| `GET /shared/:id/file`, `GET /shared/:id/pages/:n`        | Original file (`?download=1` to save it) and pages                                                                                               |
+| `POST /shared/:id/save`                                   | Save an own copy, once                                                                                                                           |
+| `DELETE /shared/:id`                                      | Remove it from their list                                                                                                                        |
 | `GET /account/export`                                     | Download a ZIP with all data (JSON) and original files                                                                                           |
 | `DELETE /account`                                         | Delete the account and all data                                                                                                                  |
 
@@ -119,6 +126,9 @@ Errors always look like `{ "error": { "code": "not_found", "message": "Not found
 | Comparing two documents                 | Open                                                                        |
 | Web push reminders                      | Open. Best tested after going live, because phones need HTTPS               |
 | Sharing from WhatsApp into the app      | Open. Needs the installed app on HTTPS, so after going live                 |
+| Sharing a document                      | Built                                                                       |
 | Voice                                   | Open. Needs an account for speech in Hindi and Odia (Sarvam AI or Bhashini) |
 
 **Explanations.** `POST /documents/:id/explanation` writes one, `GET` returns the saved one or null. They are kept in `document_explanations`, one per document and language, with a fingerprint (`basis`) of the facts and text they came from. When a fact is corrected or the document is read again, the fingerprint differs and the old text is no longer shown. Every point must quote a source, use only its numbers and be in the chosen language. Points that fail are left out.
+
+**Sharing.** Every user has a unique `username`, made at sign-up from the first name plus digits and changeable on the profile page. `document_shares` has one row per document and person: either an account (`recipient_id`, found by username) or an email address. Neither side is shown an email address that they did not type. Access is read-only and goes through `/shared`; every `/documents` route still needs the owner. Login proves an email address, so a document can be shared before the person has an account, and the reply never says whether they have one. Shared documents are not used for the other person's questions or reminders. For that they save a copy, which is a separate document that is read again. It stays when the owner stops sharing.

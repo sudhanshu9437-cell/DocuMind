@@ -249,7 +249,14 @@ export default function LoginPage() {
                   minutes.
                 </p>
               </div>
-              {testInbox && <TestInboxNotice url={testInbox} />}
+              {testInbox ? (
+                <TestInboxNotice url={testInbox} />
+              ) : (
+                <p className="bg-secondary rounded-lg p-3">
+                  Not there after a minute? Look in your <strong>spam</strong> folder and check that
+                  the address above is right.
+                </p>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="code" className="text-base">
                   6-digit code

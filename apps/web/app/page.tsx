@@ -56,7 +56,7 @@ export default function LandingPage() {
           <h2 className="text-3xl font-semibold">How it works</h2>
           <ol className="mt-8 grid gap-4 md:grid-cols-3">
             {STEPS.map((step, i) => (
-              <li key={step.title} className="surface p-6">
+              <li key={step.title} className="surface scroll-rise p-6">
                 <span className="bg-marigold-soft grid size-10 place-items-center rounded-full text-lg font-semibold">
                   {i + 1}
                 </span>

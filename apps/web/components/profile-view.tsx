@@ -27,6 +27,7 @@ export function ProfileView() {
           <Avatar me={me} className="size-16 text-2xl sm:size-20 sm:text-3xl" />
           <div className="min-w-0">
             <h1 className="text-3xl font-semibold break-words">{me.name || "Your profile"}</h1>
+            <p className="break-all opacity-90">@{me.username}</p>
             <p className="break-all opacity-90">{me.email}</p>
             {data && <p className="mt-1 text-sm opacity-90">Member since {month(data)}</p>}
           </div>
@@ -42,7 +43,7 @@ export function ProfileView() {
             <Stat label="Folders" value={data.folders} />
             <Stat label="Reminders" value={data.reminders} />
           </dl>
-          <NameForm />
+          <NamesForm />
           <LoginMethods profile={data} onChanged={reload} />
         </>
       )}
@@ -79,28 +80,31 @@ function Stat({ label, value }: { label: string; value: number }) {
   );
 }
 
-function NameForm() {
+function NamesForm() {
   const { me, setMe } = useMe();
   const [name, setName] = useState(me.name);
+  const [username, setUsername] = useState(me.username);
   const [saved, setSaved] = useState(false);
   const { busy, error, run } = useAction();
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    setSaved(false);
     void run(async () => {
-      const updated = await api.updateMe({ name });
+      const updated = await api.updateMe({ name, username });
       setMe(updated);
       setName(updated.name);
+      setUsername(updated.username);
       setSaved(true);
     });
   }
 
   return (
-    <form onSubmit={submit} className="surface p-5 sm:p-6">
-      <Label htmlFor="name" className="text-base">
-        Your name
-      </Label>
-      <div className="mt-2 flex gap-2">
+    <form onSubmit={submit} className="surface space-y-5 p-5 sm:p-6">
+      <div className="space-y-2">
+        <Label htmlFor="name" className="text-base">
+          Your name
+        </Label>
         <Input
           id="name"
           maxLength={80}
@@ -112,16 +116,37 @@ function NameForm() {
             setSaved(false);
           }}
         />
-        <Button type="submit" disabled={busy || name.trim() === me.name}>
-          {busy ? "Saving…" : "Save"}
-        </Button>
       </div>
-      {saved && (
-        <p role="status" className="mt-2">
-          Saved.
+      <div className="space-y-2">
+        <Label htmlFor="username" className="text-base">
+          Username
+        </Label>
+        <Input
+          id="username"
+          aria-describedby="username-hint"
+          required
+          maxLength={21}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={username}
+          onChange={(e) => {
+            setUsername(e.target.value);
+            setSaved(false);
+          }}
+        />
+        <p id="username-hint" className="text-muted-foreground">
+          Others use it to share documents with you. 3 to 20 letters, numbers or _.
         </p>
-      )}
+      </div>
       <ErrorText>{error}</ErrorText>
+      <Button
+        type="submit"
+        disabled={busy || (name.trim() === me.name && username.trim() === me.username)}
+      >
+        {busy ? "Saving…" : "Save"}
+      </Button>
+      {saved && <p role="status">Saved.</p>}
     </form>
   );
 }

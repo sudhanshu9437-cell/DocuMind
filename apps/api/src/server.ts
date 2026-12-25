@@ -35,12 +35,16 @@ const auth = createAuth({
   allowCode: createCodeLimit(redis),
   allowPassword: createPasswordLimit(redis),
   onError: (error) => log.error({ error: safeError(error) }, "Code email failed"),
-  sendCode: (to, code) =>
-    email.send({
+  sendCode: async (to, code) => {
+    await email.send({
       to,
-      subject: `Your ${env.APP_NAME} code`,
+      // The code makes each subject different, so mail apps do not hide it in an older conversation.
+      subject: `${code} is your ${env.APP_NAME} code`,
       text: `Your ${env.APP_NAME} code is ${code}\n\nUse it to confirm your email address and set your password. It works once and expires in ${CODE_MINUTES} minutes. Do not share it. If you did not ask for it, you can ignore this email.`,
-    }),
+    });
+    // Without the address. It can still end up in spam or bounce back to the sender.
+    log.info("Code email accepted by the mail server");
+  },
 });
 
 const app = createApp({

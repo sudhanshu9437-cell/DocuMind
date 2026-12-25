@@ -198,6 +198,63 @@ export const pageSchema = z.object({
 });
 export type Page = z.infer<typeof pageSchema>;
 
+// --- Sharing ---
+
+/** Accepts "ravi", "@ravi" and "ravi@example.com". */
+export const shareDocumentSchema = z.strictObject({
+  to: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254)
+    .transform((value, ctx): { username: string } | { email: string } => {
+      const name = value.replace(/^@/, "");
+      if (/^[a-z][a-z0-9_]{2,19}$/.test(name)) return { username: name };
+      if (z.email().safeParse(value).success) return { email: value };
+      ctx.addIssue({ code: "custom", message: "Enter a username or an email address." });
+      return z.NEVER;
+    }),
+});
+/** Only what the owner typed: a username never reveals its email address, or the reverse. */
+const recipientSchema = z.object({ username: z.string().nullable(), email: z.string().nullable() });
+export type Recipient = z.infer<typeof recipientSchema>;
+/** What the owner sees: one person who can open the document. */
+export const shareSchema = z.object({
+  id: z.uuid(),
+  to: recipientSchema,
+  createdAt: z.iso.datetime(),
+});
+export type Share = z.infer<typeof shareSchema>;
+export const shareListSchema = z.object({ shares: z.array(shareSchema) });
+
+/** What the other person sees. The id is the id of the share, not of the document. */
+export const sharedDocumentSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  docType: documentTypeSchema.nullable(),
+  pageCount: z.number().nullable(),
+  thumbnailUrl: z.string().nullable(),
+  sharedBy: z.object({ name: z.string(), username: z.string() }),
+  /** Their own copy, if they saved one. */
+  savedDocumentId: z.uuid().nullable(),
+  sharedAt: z.iso.datetime(),
+});
+export type SharedDocument = z.infer<typeof sharedDocumentSchema>;
+export const sharedListSchema = z.object({ documents: z.array(sharedDocumentSchema) });
+/** One document the user shared with one person. */
+export const sentShareSchema = shareSchema.extend({
+  documentId: z.uuid(),
+  title: z.string(),
+  thumbnailUrl: z.string().nullable(),
+});
+export type SentShare = z.infer<typeof sentShareSchema>;
+export const sentListSchema = z.object({ shares: z.array(sentShareSchema) });
+export const sharedDetailSchema = sharedDocumentSchema.extend({
+  summary: z.string().nullable(),
+  fields: z.array(fieldSchema),
+});
+export type SharedDocumentDetail = z.infer<typeof sharedDetailSchema>;
+
 const docTitle = z.string().trim().min(1, "Enter a title.").max(120);
 export const createDocumentSchema = z.strictObject({
   filename: z.string().trim().min(1).max(255),

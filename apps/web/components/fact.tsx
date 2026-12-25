@@ -10,7 +10,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 
-const shown = ({ value, valueType }: Field) =>
+export const shownValue = ({ value, valueType }: Field) =>
   valueType === "date" ? formatDate(value) : valueType === "amount" ? formatAmount(value) : value;
 
 /** One found fact. The person decides if it is right, always next to where it came from. */
@@ -23,6 +23,8 @@ export function Fact(props: {
   const { busy, error, run } = useAction();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
+  // Only a decision made just now is animated, not the ones that were there before.
+  const [firstStatus] = useState(field.status);
   const unsure = field.status === "suggested" && field.confidence < 0.6;
 
   function save(event: FormEvent) {
@@ -36,7 +38,7 @@ export function Fact(props: {
   return (
     <li
       className={cn(
-        "bg-card rounded-xl border p-4",
+        "bg-card rounded-xl border p-4 transition-colors duration-300",
         field.status === "suggested" && "border-marigold",
         field.status === "rejected" && "bg-muted",
       )}
@@ -44,7 +46,12 @@ export function Fact(props: {
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h3 className="text-muted-foreground">{field.label}</h3>
         {field.status === "confirmed" && (
-          <p className="text-primary flex items-center gap-1 text-sm font-medium">
+          <p
+            className={cn(
+              "text-primary flex items-center gap-1 text-sm font-medium",
+              firstStatus !== "confirmed" && "animate-pop",
+            )}
+          >
             <Check aria-hidden className="size-4" />
             {field.editedByUser ? "Corrected by you" : "Confirmed by you"}
           </p>
@@ -93,7 +100,7 @@ export function Fact(props: {
                 field.status === "rejected" && "text-muted-foreground line-through",
               )}
             >
-              {shown(field)}
+              {shownValue(field)}
             </p>
             {field.pageNumber && (
               <Button variant="ghost" className="shrink-0 px-2" onClick={props.onShowSource}>

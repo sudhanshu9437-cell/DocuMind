@@ -2,8 +2,9 @@ import { schema, type Db } from "@documind/db";
 import { nextReminderAt, updateMeSchema, type Profile } from "@documind/shared";
 import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { Router } from "express";
-import { notFound } from "../errors.ts";
+import { HttpError, notFound } from "../errors.ts";
 import { currentUser } from "../session.ts";
+import { isDuplicate } from "./helpers.ts";
 
 export function meRoutes(db: Db) {
   const router = Router();
@@ -40,7 +41,7 @@ export function meRoutes(db: Db) {
   router.patch("/", async (req, res) => {
     const user = currentUser(res);
     const changes = updateMeSchema.parse(req.body);
-    await db.transaction(async (tx) => {
+    const save = db.transaction(async (tx) => {
       await tx
         .update(schema.users)
         .set({ ...changes, updatedAt: new Date() })
@@ -65,6 +66,10 @@ export function meRoutes(db: Db) {
           .set({ remindAt: nextReminderAt({ dueOn, timezone, alreadySent }) })
           .where(eq(schema.reminders.id, id));
       }
+    });
+    await save.catch((error: unknown) => {
+      if (!isDuplicate(error)) throw error;
+      throw new HttpError(409, "username_taken", "This username is taken. Try another one.");
     });
     res.json({ ...user, ...changes });
   });

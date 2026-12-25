@@ -1,9 +1,10 @@
-import type { Explanation, Language } from "@documind/shared";
+import { newUsername, type Explanation, type Language } from "@documind/shared";
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   bigint,
   boolean,
+  check,
   customType,
   date,
   foreignKey,
@@ -35,6 +36,11 @@ const userId = () =>
 export const users = pgTable("users", {
   id: id(),
   name: text().notNull(),
+  /** Always lower case. Others use it to share a document without knowing the email address. */
+  username: text()
+    .notNull()
+    .unique()
+    .$defaultFn(() => newUsername()),
   email: text().notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text(),
@@ -126,7 +132,7 @@ export const auditEvents = pgTable(
     id: id(),
     userId: userId(),
     event: text({
-      enum: ["login", "document_deleted", "exported"],
+      enum: ["login", "document_deleted", "document_shared", "exported"],
     }).notNull(),
     createdAt: createdAt(),
   },
@@ -302,6 +308,40 @@ export const documentExplanations = pgTable(
   (t) => [
     primaryKey({ columns: [t.documentId, t.language] }),
     index().on(t.userId),
+    ownedDocument(t),
+  ],
+);
+
+/**
+ * Lets one other person see a document. user_id is the owner. The other person is either an account,
+ * found by its username, or an email address, which may not have an account yet.
+ */
+export const documentShares = pgTable(
+  "document_shares",
+  {
+    id: id(),
+    documentId: uuid("document_id").notNull(),
+    userId: userId(),
+    /** Always lower case. */
+    recipientEmail: text("recipient_email"),
+    recipientId: uuid("recipient_id").references(() => users.id, { onDelete: "cascade" }),
+    /** The copy the other person saved in their own documents. */
+    savedDocumentId: uuid("saved_document_id").references(() => documents.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("document_shares_document_id_recipient_email_unique").on(t.documentId, t.recipientEmail),
+    index().on(t.userId),
+    unique("document_shares_document_id_recipient_id_unique").on(t.documentId, t.recipientId),
+    check(
+      "document_shares_one_recipient",
+      sql`num_nonnulls(${t.recipientEmail}, ${t.recipientId}) = 1`,
+    ),
+    index().on(t.recipientId, t.createdAt),
+    index().on(t.recipientEmail, t.createdAt),
+    index().on(t.savedDocumentId),
     ownedDocument(t),
   ],
 );

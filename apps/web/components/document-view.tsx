@@ -11,13 +11,12 @@ import {
 } from "@documind/shared";
 import {
   ChevronLeft,
-  ChevronRight,
-  ExternalLink,
   Info,
   LoaderCircle,
   MessageCircleQuestion,
   MoreVertical,
   RotateCcw,
+  Share2,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,10 +29,12 @@ import { ConfirmDelete } from "./confirm-delete";
 import { isWorking } from "./document-card";
 import { ExplanationSection } from "./explanation";
 import { Fact } from "./fact";
+import { OpenOriginal } from "./file-button";
 import { ErrorText, selectClass } from "./form";
 import { Loading } from "./loading";
-import { PageView, type Place } from "./page-view";
+import { isWide, PageDialog, PageViewer, type Place } from "./page-view";
 import { ReminderItem } from "./reminders";
+import { ShareDialog } from "./share-dialog";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
 import {
@@ -44,8 +45,6 @@ import {
 } from "./ui/dropdown-menu";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-
-const isWide = () => window.matchMedia("(min-width: 64rem)").matches;
 
 export function DocumentView({ id, page }: { id: string; page?: number }) {
   const { data, error, reload } = useLoad(
@@ -69,7 +68,7 @@ function Loaded(props: {
   const { config } = useMe();
   const router = useRouter();
   const retry = useAction();
-  const [dialog, setDialog] = useState<"edit" | "delete" | "source">();
+  const [dialog, setDialog] = useState<"edit" | "delete" | "source" | "share">();
   const pages = document.pageCount ?? 0;
   const [place, setPlace] = useState<Place>({
     page: Math.min(Math.max(1, props.page ?? 1), Math.max(1, pages)),
@@ -100,30 +99,12 @@ function Loaded(props: {
     });
 
   const viewer = (
-    <>
-      <PageView key={`${place.page}:${place.snippet}`} documentId={document.id} place={place} />
-      {pages > 1 && (
-        <div className="mt-3 flex items-center justify-between">
-          <Button
-            variant="outline"
-            disabled={place.page <= 1}
-            onClick={() => setPlace({ page: place.page - 1, boxes: [], snippet: null })}
-          >
-            <ChevronLeft aria-hidden className="size-5" /> Previous
-          </Button>
-          <span>
-            {place.page} of {pages}
-          </span>
-          <Button
-            variant="outline"
-            disabled={place.page >= pages}
-            onClick={() => setPlace({ page: place.page + 1, boxes: [], snippet: null })}
-          >
-            Next <ChevronRight aria-hidden className="size-5" />
-          </Button>
-        </div>
-      )}
-    </>
+    <PageViewer
+      loadPage={(page) => api.documentPage(document.id, page)}
+      pages={pages}
+      place={place}
+      onPlace={setPlace}
+    />
   );
 
   return (
@@ -213,7 +194,12 @@ function Loaded(props: {
                 </Link>
               </Button>
             )}
-            <OpenOriginal id={document.id} />
+            {document.status === "ready" && (
+              <Button variant="outline" onClick={() => setDialog("share")}>
+                <Share2 aria-hidden className="size-5" /> Share
+              </Button>
+            )}
+            <OpenOriginal getUrl={() => api.documentFile(document.id)} />
           </div>
 
           {document.reminders.length > 0 && (
@@ -297,15 +283,14 @@ function Loaded(props: {
         </Button>
       )}
 
-      <Dialog open={dialog === "source"} onOpenChange={() => setDialog(undefined)}>
-        <DialogContent className="max-h-[92dvh] overflow-y-auto p-4 pt-12 text-base">
-          <DialogHeader className="sr-only">
-            <DialogTitle>Page from your document</DialogTitle>
-            <DialogDescription>The place where we found this is marked.</DialogDescription>
-          </DialogHeader>
-          <div className="min-w-0">{viewer}</div>
-        </DialogContent>
-      </Dialog>
+      <PageDialog open={dialog === "source"} onClose={() => setDialog(undefined)}>
+        {viewer}
+      </PageDialog>
+      <ShareDialog
+        documentId={document.id}
+        open={dialog === "share"}
+        onOpenChange={() => setDialog(undefined)}
+      />
       <Dialog open={dialog === "edit"} onOpenChange={() => setDialog(undefined)}>
         <DialogContent className="p-6 text-base">
           <EditForm
@@ -329,38 +314,6 @@ function Loaded(props: {
           router.replace(folder ? `/folders/${folder.id}` : "/home");
         }}
       />
-    </>
-  );
-}
-
-/** The link is created on demand, because it stops working after a few minutes. */
-function OpenOriginal({ id }: { id: string }) {
-  const { busy, error, run } = useAction();
-  return (
-    <>
-      <Button
-        variant="outline"
-        disabled={busy}
-        onClick={() => {
-          // Opened before the request, otherwise the browser blocks the new tab.
-          const tab = window.open("about:blank");
-          void run(async () => {
-            try {
-              const url = await api.documentFile(id);
-              if (tab) {
-                tab.opener = null;
-                tab.location.href = url;
-              } else window.location.href = url;
-            } catch (e) {
-              tab?.close();
-              throw e;
-            }
-          });
-        }}
-      >
-        <ExternalLink aria-hidden className="size-5" /> Open original
-      </Button>
-      <ErrorText>{error}</ErrorText>
     </>
   );
 }

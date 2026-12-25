@@ -1,6 +1,12 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { schema, type Db } from "@documind/db";
-import { DEFAULT_TIME_ZONE, isTimeZone, PASSWORD_MAX, PASSWORD_MIN } from "@documind/shared";
+import {
+  DEFAULT_TIME_ZONE,
+  isTimeZone,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  newUsername,
+} from "@documind/shared";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins";
@@ -85,6 +91,7 @@ export function createAuth(deps: AuthDeps) {
           ? { error: "email_not_verified" }
           : undefined,
       additionalFields: {
+        username: { type: "string", required: false, input: false }, // set below
         language: { type: "string", input: false, defaultValue: "en" },
         // The browser sends this at first login. Invalid values are replaced below.
         timezone: { type: "string", required: false, defaultValue: DEFAULT_TIME_ZONE },
@@ -100,6 +107,7 @@ export function createAuth(deps: AuthDeps) {
               data: {
                 ...user,
                 name: user.name.trim().slice(0, 80),
+                username: newUsername(user.name),
                 image: null,
                 timezone: isTimeZone(timezone) ? timezone : DEFAULT_TIME_ZONE,
               },

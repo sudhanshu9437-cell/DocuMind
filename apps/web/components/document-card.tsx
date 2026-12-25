@@ -1,5 +1,5 @@
 import { DOCUMENT_TYPES, type Document } from "@documind/shared";
-import { CircleAlert, FileText, LoaderCircle } from "lucide-react";
+import { CircleAlert, FileText } from "lucide-react";
 import Link from "next/link";
 
 export const isWorking = (document: Pick<Document, "status">) =>
@@ -11,13 +11,19 @@ export function DocumentCard({ document }: { document: Document }) {
     <li>
       <Link
         href={`/documents/${document.id}`}
-        className="surface hover:border-primary focus-visible:ring-ring flex h-full gap-4 p-3 transition-colors outline-none focus-visible:ring-3"
+        className="surface lift focus-visible:ring-ring flex h-full gap-4 p-3 outline-none focus-visible:ring-3"
       >
-        <span className="bg-muted grid h-24 w-18 shrink-0 place-items-center overflow-hidden rounded-lg border">
+        <span className="bg-muted relative grid h-24 w-18 shrink-0 place-items-center overflow-hidden rounded-lg border">
           {thumbnailUrl ? (
             <img src={thumbnailUrl} alt="" className="size-full object-cover object-top" />
           ) : (
             <FileText aria-hidden className="text-muted-foreground size-7" />
+          )}
+          {isWorking(document) && (
+            <span
+              aria-hidden
+              className="bg-marigold animate-scan absolute inset-x-0 h-0.5 shadow-[0_0_10px_2px_var(--marigold)]"
+            />
           )}
         </span>
         <span className="min-w-0 self-center">
@@ -27,11 +33,7 @@ export function DocumentCard({ document }: { document: Document }) {
           {docType && status === "ready" && (
             <span className="text-muted-foreground block">{DOCUMENT_TYPES[docType].label}</span>
           )}
-          {isWorking(document) && (
-            <span className="text-muted-foreground flex items-center gap-1.5">
-              <LoaderCircle aria-hidden className="size-4 animate-spin" /> Reading…
-            </span>
-          )}
+          {isWorking(document) && <span className="text-muted-foreground block">Reading…</span>}
           {status === "failed" && (
             <span className="text-destructive flex items-center gap-1.5 font-medium">
               <CircleAlert aria-hidden className="size-4" /> Could not be read
@@ -48,4 +50,5 @@ export function DocumentCard({ document }: { document: Document }) {
   );
 }
 
-export const documentGrid = "mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3";
+export const documentGrid =
+  "mt-4 grid grid-cols-1 gap-4 *:animate-in *:fade-in *:slide-in-from-bottom-2 *:duration-300 sm:grid-cols-2 xl:grid-cols-3";

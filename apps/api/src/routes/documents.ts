@@ -296,34 +296,40 @@ export function documentRoutes(deps: DocumentDeps) {
   router.get("/:id/pages/:page", async (req, res) => {
     const userId = currentUser(res).id;
     const id = parseId(req.params.id);
-    const pageNumber = z.coerce.number().int().min(1).max(1000).safeParse(req.params.page);
-    if (!pageNumber.success) throw notFound();
-    const [page] = await db
-      .select()
-      .from(documentPages)
-      .where(
-        and(
-          eq(documentPages.documentId, id),
-          eq(documentPages.userId, userId),
-          eq(documentPages.pageNumber, pageNumber.data),
-        ),
-      );
-    if (!page) throw notFound();
-    res.json({
-      pageNumber: page.pageNumber,
-      text: page.text,
-      ocrUsed: page.ocrUsed,
-      imageUrl: await storage.signDownload(pageKey(documentPrefix(userId, id), page.pageNumber)),
-    });
+    const page = await readPage(db, { id, userId }, req.params.page);
+    const key = pageKey(documentPrefix(userId, id), page.pageNumber);
+    res.json({ ...page, imageUrl: await storage.signDownload(key) });
   });
 
   return router;
 }
 
+/** One page of a document of this owner. The caller decides who may see it. */
+export async function readPage(db: Db, doc: Pick<Row, "id" | "userId">, number: unknown) {
+  const pageNumber = z.coerce.number().int().min(1).max(1000).safeParse(number);
+  if (!pageNumber.success) throw notFound();
+  const [page] = await db
+    .select({
+      pageNumber: documentPages.pageNumber,
+      text: documentPages.text,
+      ocrUsed: documentPages.ocrUsed,
+    })
+    .from(documentPages)
+    .where(
+      and(
+        eq(documentPages.documentId, doc.id),
+        eq(documentPages.userId, doc.userId),
+        eq(documentPages.pageNumber, pageNumber.data),
+      ),
+    );
+  if (!page) throw notFound();
+  return page;
+}
+
 const busy = () =>
   new HttpError(409, "document_busy", "This document is still being read. Please wait a moment.");
 
-const toField = (row: typeof extractedFields.$inferSelect): Field => ({
+export const toField = (row: typeof extractedFields.$inferSelect): Field => ({
   id: row.id,
   key: row.key,
   label: row.label,

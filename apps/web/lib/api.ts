@@ -16,6 +16,11 @@ import {
   radarSchema,
   reminderListSchema,
   reminderSchema,
+  sharedDetailSchema,
+  sentListSchema,
+  sharedListSchema,
+  shareListSchema,
+  shareSchema,
   threadListSchema,
   threadSchema,
   uploadTicketSchema,
@@ -63,6 +68,9 @@ async function call(method: string, path: string, body?: unknown): Promise<unkno
   );
 }
 
+const fileUrl = async (path: string) =>
+  z.object({ url: z.string() }).parse(await call("GET", path)).url;
+
 export const api = {
   config: async () => publicConfigSchema.parse(await call("GET", "/config")),
   me: async () => meSchema.parse(await call("GET", "/me")),
@@ -91,8 +99,7 @@ export const api = {
   retryDocument: async (id: string) =>
     documentSchema.parse(await call("POST", `/documents/${id}/retry`)),
   deleteDocument: async (id: string) => void (await call("DELETE", `/documents/${id}`)),
-  documentFile: async (id: string) =>
-    z.object({ url: z.string() }).parse(await call("GET", `/documents/${id}/file`)).url,
+  documentFile: (id: string) => fileUrl(`/documents/${id}/file`),
   documentPage: async (id: string, page: number) =>
     pageSchema.parse(await call("GET", `/documents/${id}/pages/${page}`)),
   explanation: async (id: string, language: Language) =>
@@ -106,6 +113,24 @@ export const api = {
     reminderListSchema
       .extend({ field: fieldSchema })
       .parse(await call("PATCH", `/fields/${id}`, input)),
+
+  shares: async (documentId: string) =>
+    shareListSchema.parse(await call("GET", `/documents/${documentId}/shares`)).shares,
+  /** `to` is a username or an email address. */
+  shareDocument: async (documentId: string, to: string) =>
+    shareSchema.parse(await call("POST", `/documents/${documentId}/shares`, { to })),
+  stopSharing: async (documentId: string, shareId: string) =>
+    void (await call("DELETE", `/documents/${documentId}/shares/${shareId}`)),
+  sharedDocuments: async () => sharedListSchema.parse(await call("GET", "/shared")).documents,
+  sentShares: async () => sentListSchema.parse(await call("GET", "/shared/sent")).shares,
+  sharedDocument: async (id: string) =>
+    sharedDetailSchema.parse(await call("GET", `/shared/${id}`)),
+  sharedPage: async (id: string, page: number) =>
+    pageSchema.parse(await call("GET", `/shared/${id}/pages/${page}`)),
+  sharedFile: (id: string, download = false) =>
+    fileUrl(`/shared/${id}/file${download ? "?download=1" : ""}`),
+  saveShared: async (id: string) => void (await call("POST", `/shared/${id}/save`)),
+  removeShared: async (id: string) => void (await call("DELETE", `/shared/${id}`)),
 
   radar: async () => radarSchema.parse(await call("GET", "/radar")),
   createReminder: async (input: CreateReminder) =>

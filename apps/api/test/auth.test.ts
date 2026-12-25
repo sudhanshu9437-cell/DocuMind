@@ -37,6 +37,7 @@ describe("sign up with an email code", () => {
     const me = await user.call("get", "/api/v1/me").expect(200);
     expect(me.body).toEqual({
       id: user.id,
+      username: expect.stringMatching(/^user\d{6}$/),
       email: "new.user@example.com",
       name: "",
       language: "en",

@@ -1,7 +1,7 @@
 "use client";
 
 import type { Me, PublicConfig } from "@documind/shared";
-import { FolderOpen, House, MessageCircleQuestion, Settings } from "lucide-react";
+import { FolderOpen, House, MessageCircleQuestion, Settings, Share2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
@@ -16,6 +16,7 @@ import { Button } from "./ui/button";
 const NAV = [
   { href: "/home", label: "Home", icon: House },
   { href: "/folders", label: "Folders", icon: FolderOpen },
+  { href: "/shared", label: "Shared", icon: Share2 },
   { href: "/ask", label: "Ask", icon: MessageCircleQuestion },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
@@ -106,7 +107,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "focus-visible:ring-ring flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-sm font-medium outline-none focus-visible:ring-3 md:min-h-11 md:flex-none md:flex-row md:justify-start md:gap-3 md:px-3 md:text-base",
+                    "focus-visible:ring-ring flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-sm font-medium transition-colors outline-none focus-visible:ring-3 md:min-h-11 md:flex-none md:flex-row md:justify-start md:gap-3 md:px-3 md:text-base",
                     active
                       ? "text-primary md:bg-secondary"
                       : "text-muted-foreground md:hover:bg-muted",
@@ -134,7 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Avatar me={me} />
             <span className="hidden min-w-0 md:block">
               <span className="block truncate font-medium">{me.name || "Your profile"}</span>
-              <span className="text-muted-foreground block truncate text-sm">{me.email}</span>
+              <span className="text-muted-foreground block truncate text-sm">@{me.username}</span>
             </span>
           </Link>
         </div>

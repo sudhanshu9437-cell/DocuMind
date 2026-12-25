@@ -9,8 +9,8 @@ export function requireUser(auth: Auth): RequestHandler {
   return async (req, res, next) => {
     const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
     if (!session) throw new HttpError(401, "unauthorized", "Please log in.");
-    const { id, email, name, language, timezone } = session.user;
-    res.locals.user = { id, email, name, language, timezone };
+    const { id, username, email, name, language, timezone } = session.user;
+    res.locals.user = { id, username, email, name, language, timezone };
     next();
   };
 }
