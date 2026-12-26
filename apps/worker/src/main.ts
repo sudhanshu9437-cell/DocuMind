@@ -1,6 +1,6 @@
 import { createAiProvider } from "@documind/ai";
 import { env } from "@documind/config";
-import { createDb } from "@documind/db";
+import { createDb, createVault } from "@documind/db";
 import { createEmailProvider } from "@documind/email";
 import { documentJobOptions, QUEUES, safeError, type DocumentJob } from "@documind/shared";
 import { createStorage, storageOptions } from "@documind/storage";
@@ -14,6 +14,7 @@ const log = pino({ name: "worker" });
 const database = createDb(env.DATABASE_URL);
 const storage = createStorage(storageOptions(env));
 const ai = createAiProvider(env);
+const vault = createVault(env.AUTH_SECRET);
 const email = createEmailProvider(env);
 // BullMQ needs maxRetriesPerRequest: null because it waits on Redis for new jobs.
 const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
@@ -25,7 +26,7 @@ const maintenance = new Queue(QUEUES.maintenance, { connection: redis });
 const documentWorker = new Worker<DocumentJob>(
   QUEUES.documents,
   (job) =>
-    processDocument({ db: database.db, storage, ai }, job.data, {
+    processDocument({ db: database.db, storage, ai, vault }, job.data, {
       number: job.attemptsMade + 1,
       isLast: job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
     }),

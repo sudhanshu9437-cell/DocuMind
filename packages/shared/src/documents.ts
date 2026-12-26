@@ -96,6 +96,49 @@ export const DOCUMENT_TYPES = {
       invoice_number: text("Invoice number"),
     } as Fields,
   },
+  aadhaar_card: {
+    label: "Aadhaar card",
+    fields: {
+      name: text("Name"),
+      date_of_birth: date("Date of birth"),
+      gender: text("Gender"),
+      address: text("Address"),
+      aadhaar_number: id("Aadhaar number"),
+    } as Fields,
+  },
+  pan_card: {
+    label: "PAN card",
+    fields: {
+      name: text("Name"),
+      fathers_name: text("Father’s name"),
+      date_of_birth: date("Date of birth"),
+      pan_number: id("PAN number"),
+    } as Fields,
+  },
+  identity_document: {
+    label: "Passport, licence or voter ID",
+    fields: {
+      document_kind: text("Kind"),
+      name: text("Name"),
+      date_of_birth: date("Date of birth"),
+      id_number: id("ID number"),
+      issue_date: date("Issue date"),
+      expiry_date: date("Expiry date", "Renew the ID"),
+    } as Fields,
+  },
+  marksheet: {
+    label: "Marksheet or result",
+    fields: {
+      name: text("Student"),
+      exam: text("Exam"),
+      board: text("Board or university"),
+      roll_number: text("Roll number"),
+      exam_year: text("Year"),
+      total_marks: text("Total marks"),
+      percentage: text("Percentage or CGPA"),
+      result: text("Result"),
+    } as Fields,
+  },
   other: { label: "Other document", fields: {} as Fields },
 } as const;
 
@@ -107,6 +150,8 @@ export const documentTypeSchema = z.enum(DOCUMENT_TYPE_KEYS);
 export const DATE_ORDER: [string, string][] = [
   ["bill_date", "due_date"],
   ["start_date", "expiry_date"],
+  ["issue_date", "expiry_date"],
+  ["date_of_birth", "issue_date"],
   ["valid_from", "valid_until"],
   ["purchase_date", "warranty_end_date"],
   ["next_premium_due_date", "maturity_date"],
@@ -158,6 +203,7 @@ export const documentSchema = z.object({
   summary: z.string().nullable(),
   thumbnailUrl: z.string().nullable(),
   toReview: z.number(),
+  starred: z.boolean(),
   createdAt: z.iso.datetime(),
 });
 export type Document = z.infer<typeof documentSchema>;
@@ -267,6 +313,9 @@ export const createDocumentSchema = z.strictObject({
     .min(1, "This file is empty.")
     .max(MAX_FILE_BYTES, "Files can be up to 20 MB."),
   folderId: z.uuid().nullable().default(null),
+  /** Without these, the name and type are found by reading the document. */
+  title: docTitle.optional(),
+  docType: documentTypeSchema.optional(),
 });
 export type CreateDocument = z.input<typeof createDocumentSchema>;
 export const uploadTicketSchema = z.object({ id: z.uuid(), uploadUrl: z.string() });
@@ -275,6 +324,7 @@ export const updateDocumentSchema = z
   .strictObject({
     title: docTitle,
     folderId: z.uuid().nullable(),
+    starred: z.boolean(),
     /** Choosing another type reads the document again. */
     docType: documentTypeSchema,
   })
@@ -313,6 +363,11 @@ export const citationSchema = z.object({
   documentTitle: z.string(),
   page: z.number().nullable(),
   snippet: z.string(),
+  /** For showing the document next to the answer. */
+  docType: documentTypeSchema.nullable(),
+  folderName: z.string().nullable(),
+  thumbnailUrl: z.string().nullable(),
+  pageCount: z.number().nullable(),
 });
 export type Citation = z.infer<typeof citationSchema>;
 export const messageSchema = z.object({
@@ -327,15 +382,39 @@ export const messageSchema = z.object({
 });
 export type Message = z.infer<typeof messageSchema>;
 export const messageListSchema = z.object({ messages: z.array(messageSchema) });
+/** What the server reports while it works on an answer, one JSON object per line. */
+export const askEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("searching") }),
+  z.object({ type: z.literal("reading"), documents: z.array(z.string()) }),
+  z.object({ type: z.literal("done"), messages: z.array(messageSchema) }),
+  z.object({ type: z.literal("error"), message: z.string() }),
+]);
+export type AskEvent = z.infer<typeof askEventSchema>;
 export const threadSchema = z.object({
   id: z.uuid(),
   title: z.string(),
+  /** The one document this chat is about. Null means all documents. */
   documentId: z.uuid().nullable(),
-  createdAt: z.iso.datetime(),
+  documentTitle: z.string().nullable(),
+  pinned: z.boolean(),
+  /** The last answer, or the message that matches a search. ID numbers are hidden in it. */
+  preview: z.string().nullable(),
+  /** When the last message was written. */
+  updatedAt: z.iso.datetime(),
 });
 export type Thread = z.infer<typeof threadSchema>;
 export const threadListSchema = z.object({ threads: z.array(threadSchema) });
 export const createThreadSchema = z.strictObject({ documentId: z.uuid().nullable().default(null) });
+export const updateThreadSchema = z
+  .strictObject({
+    title: z.string().trim().min(1, "Enter a name.").max(80, "Use 80 characters or fewer."),
+    pinned: z.boolean(),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, "Nothing to update.");
+export type UpdateThread = z.infer<typeof updateThreadSchema>;
 export const askSchema = z.strictObject({
   question: z.string().trim().min(2, "Type a question.").max(500, "Use 500 characters or fewer."),
+  /** An earlier question of this chat. It and everything after it is replaced. */
+  replaces: z.uuid().optional(),
 });

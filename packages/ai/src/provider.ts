@@ -33,10 +33,13 @@ export interface Extraction {
   fields: RawField[];
 }
 
-/** Something an answer may be based on. Facts are checked values, passages are page text. */
+/**
+ * Something an answer may be based on. Facts are checked values, passages are page text, and a
+ * document says that a paper exists and what it is.
+ */
 export interface Source {
   id: string;
-  kind: "fact" | "passage";
+  kind: "fact" | "passage" | "document";
   documentId: string;
   documentTitle: string;
   page: number | null;

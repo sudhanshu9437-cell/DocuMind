@@ -33,6 +33,8 @@ export const envSchema = z
     AI_PROVIDER: z.enum(["gemini", "local"]),
     AI_API_KEY: z.string().default(""),
     AI_MODEL: z.string().default("gemini-helium"),
+    // Answers questions, and helps out when the main model is overloaded.
+    AI_FAST_MODEL: z.string().default("gemini-3.5-flash-lite"),
     AI_EMBEDDING_MODEL: z.string().default("gemini-embedding-2"),
     AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
     // Leave both empty to offer only email and password.

@@ -79,7 +79,7 @@ Each type has a **schema** (fields to extract) in `packages/shared`. Version 1 s
 
 Later: rent agreement, Form 16, fee receipt, offer letter, payslip, certificates.
 
-**Masking rule:** Aadhaar-like and other government ID numbers are stored and shown as last 4 digits only. Never put full ID numbers in logs, prompts sent for summaries, or search indexes where avoidable.
+**Masking rule:** Aadhaar-like and other government ID numbers are shown as last 4 digits only in text, facts and chats. Changed on 2026-12-26: the full number is also kept, encrypted, so that Ask can give it to its owner. Never put full ID numbers in logs, prompts sent for summaries, or search indexes where avoidable.
 
 ## 7. How the AI is used (and its limits)
 

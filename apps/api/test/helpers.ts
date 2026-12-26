@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createLocalProvider } from "@documind/ai";
 import { env } from "@documind/config";
+import { createVault } from "@documind/db";
 import { createTestDb } from "@documind/db/testing";
 import type { DocumentJob } from "@documind/shared";
 import { createStorage, storageOptions } from "@documind/storage";
@@ -20,6 +21,7 @@ export async function createTestApp(
   const jobs: DocumentJob[] = [];
   const storage = createStorage(storageOptions(env));
   const ai = createLocalProvider();
+  const vault = createVault("test-secret");
   const onError = (error: unknown) => void errors.push(error);
   const auth = createAuth({
     db: database.db,
@@ -38,6 +40,7 @@ export async function createTestApp(
     auth,
     storage,
     ai,
+    vault,
     limits: { read: async () => true, question: async () => true, share: async () => true },
     enqueue: async (job) => void jobs.push(job),
     webOrigin: WEB,
@@ -95,6 +98,7 @@ export async function createTestApp(
     jobs,
     storage,
     ai,
+    vault,
     sendCode,
     signIn,
     passwordLogin,

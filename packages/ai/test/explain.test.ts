@@ -1,4 +1,4 @@
-import { detectLanguage } from "@documind/shared";
+import { detectLanguage, isWrittenIn, LANGUAGE_KEYS, LANGUAGES } from "@documind/shared";
 import { expect, it, vi } from "vitest";
 import { answerQuestion, explainDocument, type RawExplanation, type Source } from "../src/index.ts";
 
@@ -30,6 +30,15 @@ it("knows the language from the letters", () => {
     "or",
     "en",
   ]);
+});
+
+it("accepts every language in its own letters only", async () => {
+  expect(LANGUAGE_KEYS).toHaveLength(23);
+  for (const key of LANGUAGE_KEYS) {
+    expect([key, isWrittenIn(key, LANGUAGES[key].name)]).toEqual([key, true]);
+    expect(isWrittenIn(key, key === "en" ? "बिल भरें" : "Pay the bill")).toBe(false);
+  }
+  expect(["கட்டணம்", "بل", "ᱵᱤᱞ", "बिल"].map(detectLanguage)).toEqual(["ta", "ur", "sat", "hi"]);
 });
 
 it("keeps points that are proven by the document", async () => {

@@ -1,18 +1,21 @@
-import type { FileMime } from "@documind/shared";
+import type { CreateDocument, FileMime } from "@documind/shared";
 import { api, ApiRequestError } from "./api";
+
+export type UploadDetails = Pick<CreateDocument, "folderId" | "title" | "docType">;
+
+export const describeFile = (file: File) => ({
+  filename: file.name,
+  mimeType: file.type as FileMime, // other types are refused with a clear message
+  sizeBytes: file.size,
+});
 
 /** Sends one file straight to storage, then asks the API to check and read it. */
 export async function uploadFile(
   file: File,
-  folderId: string | null,
+  details: UploadDetails,
   onProgress: (percent: number) => void,
 ) {
-  const ticket = await api.createDocument({
-    filename: file.name,
-    mimeType: file.type as FileMime, // the API refuses other types with a clear message
-    sizeBytes: file.size,
-    folderId,
-  });
+  const ticket = await api.createDocument({ ...describeFile(file), ...details });
   await put(ticket.uploadUrl, file, onProgress);
   return api.completeDocument(ticket.id);
 }

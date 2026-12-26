@@ -111,6 +111,29 @@ describe("uploading", () => {
     expect(await t.storage.size(`users/${asha.id}/docs/${id}/original.pdf`)).toBeNull();
   });
 
+  it("keeps the name and type a person gave, and finds them otherwise", async () => {
+    const saved = async (extra: object) => {
+      const { body } = await asha
+        .call("post", "/api/v1/documents")
+        .send({ filename: "scan 1.pdf", mimeType: PDF, sizeBytes: 10, ...extra })
+        .expect(201);
+      const [row] = await t.database.db.select().from(documents).where(eq(documents.id, body.id));
+      return row;
+    };
+    expect(await saved({ title: " Papa's PAN ", docType: "pan_card" })).toMatchObject({
+      title: "Papa's PAN",
+      titleEdited: true,
+      docType: "pan_card",
+      docTypeLocked: true,
+    });
+    expect(await saved({})).toMatchObject({
+      title: "scan 1",
+      titleEdited: false,
+      docType: null,
+      docTypeLocked: false,
+    });
+  });
+
   it("notices a missing upload", async () => {
     const ticket = await asha
       .call("post", "/api/v1/documents")
@@ -168,7 +191,6 @@ describe("other people's documents", () => {
     expect((await ravi.call("get", "/api/v1/documents")).body.documents).toEqual([]);
     expect((await ravi.call("get", "/api/v1/radar")).body).toMatchObject({
       reminders: [],
-      toReview: [],
     });
     await asha.call("get", base).expect(200);
   });

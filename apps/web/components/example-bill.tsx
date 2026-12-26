@@ -23,7 +23,7 @@ export function ExampleBill({ onDark = false }: { onDark?: boolean }) {
       <div
         className={cn(
           "animate-in fade-in slide-in-from-bottom-6 fill-mode-backwards relative -mt-16 ml-auto w-[88%] rounded-xl p-4 shadow-lg delay-1000 duration-500",
-          onDark ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground",
+          onDark ? "bg-secondary text-secondary-foreground" : "bg-panel text-panel-foreground",
         )}
       >
         <div className="flex items-start gap-3">
@@ -46,7 +46,7 @@ export function ExampleBill({ onDark = false }: { onDark?: boolean }) {
       <figcaption
         className={cn(
           "mt-3 text-right text-sm",
-          onDark ? "text-primary-foreground" : "text-muted-foreground",
+          onDark ? "text-panel-foreground" : "text-muted-foreground",
         )}
       >
         Example

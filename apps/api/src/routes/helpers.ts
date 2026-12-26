@@ -24,3 +24,6 @@ export function decodeCursor(value: string): { createdAt: Date; id: string } {
     throw new HttpError(400, "invalid_input", "This page link is not valid.");
   }
 }
+
+/** Finds text anywhere in a value. Signs that are special in SQL are taken literally. */
+export const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;

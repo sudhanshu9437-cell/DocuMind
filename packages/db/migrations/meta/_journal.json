@@ -43,6 +43,20 @@
       "when": 1798222869278,
       "tag": "0005_usernames",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798295353533,
+      "tag": "0006_id_numbers_and_stars",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798306331946,
+      "tag": "0007_pinned_chats",
+      "breakpoints": true
     }
   ]
 }

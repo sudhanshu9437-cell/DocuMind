@@ -1,4 +1,4 @@
-import { newUsername, type Explanation, type Language } from "@documind/shared";
+import { newUsername, type Explanation, type IdKind, type Language } from "@documind/shared";
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -166,6 +166,7 @@ export const documents = pgTable(
     }).notNull(),
     errorCode: text("error_code"),
     summary: text(),
+    starred: boolean().notNull().default(false),
     /** Identifies the latest request to read this document. Older jobs are ignored. */
     runId: uuid("run_id").notNull().defaultRandom(),
     createdAt: createdAt(),
@@ -229,6 +230,29 @@ export const extractedFields = pgTable(
   (t) => [
     unique("extracted_fields_document_id_key_unique").on(t.documentId, t.key),
     index().on(t.userId),
+    ownedDocument(t),
+  ],
+);
+
+/**
+ * Full ID numbers, so that the owner can ask for them. They are encrypted (see vault.ts) and never
+ * part of page text, search or anything sent to an AI service, where only the last 4 are kept.
+ */
+export const idNumbers = pgTable(
+  "id_numbers",
+  {
+    id: id(),
+    documentId: uuid("document_id").notNull(),
+    userId: userId(),
+    /** The key of the fact that shows this number, if there is one. */
+    key: text().notNull(),
+    kind: text().$type<IdKind | "other">().notNull(),
+    sealed: text().notNull(),
+    pageNumber: integer("page_number"),
+  },
+  (t) => [
+    unique("id_numbers_document_id_key_unique").on(t.documentId, t.key),
+    index().on(t.userId, t.kind),
     ownedDocument(t),
   ],
 );
@@ -360,6 +384,7 @@ export const chatThreads = pgTable(
     /** Null means all documents. */
     documentId: uuid("document_id"),
     title: text().notNull(),
+    pinned: boolean().notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [

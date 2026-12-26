@@ -1,7 +1,7 @@
 "use client";
 
 import { daysBetween, type Reminder } from "@documind/shared";
-import { CalendarCheck, ChevronRight, FileUp, ListChecks } from "lucide-react";
+import { CalendarCheck, FileUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -24,18 +24,30 @@ export function Home() {
       return { radar, documents: recent.documents };
     },
     ({ documents }) => documents.some(isWorking),
+    "home",
   );
 
   return (
     <>
-      <header className="bg-primary text-primary-foreground folded-corner rounded-2xl p-6 sm:p-8">
+      <header className="bg-panel text-panel-foreground folded-corner rounded-2xl p-6 sm:p-8">
         <p className="pr-12 text-lg opacity-90">Namaste{me.name && `, ${me.name}`}</p>
         <h1 className="pr-12 text-3xl font-semibold sm:text-4xl">What is coming up</h1>
-        {data && <p className="mt-2 opacity-90">{summary(data.radar)}</p>}
-        {data && data.documents.length > 0 && (
+        {/* Everything has its place from the start, so the page does not jump when data arrives. */}
+        <p className="mt-2 min-h-6">
+          {data && (
+            <span className="animate-in fade-in block opacity-90 duration-700">
+              {summary(data.radar)}
+            </span>
+          )}
+        </p>
+        {data?.documents.length !== 0 && (
           <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center">
             <AskBox />
-            <AddDocumentButton variant="secondary" onClick={() => setAdding(true)} />
+            <AddDocumentButton
+              variant="secondary"
+              className="dark:bg-panel-foreground dark:text-panel dark:hover:bg-panel-foreground/85"
+              onClick={() => setAdding(true)}
+            />
           </div>
         )}
       </header>
@@ -61,29 +73,6 @@ export function Home() {
             </section>
           )}
 
-          {data.radar.toReview.length > 0 && (
-            <section className="bg-marigold-soft mt-6 rounded-2xl p-5 sm:p-6">
-              <h2 className="flex items-center gap-2 text-xl font-semibold">
-                <ListChecks aria-hidden className="size-6" /> Please check what we found
-              </h2>
-              <ul className="mt-2 divide-y divide-[oklch(0.86_0.07_85)]">
-                {data.radar.toReview.map((d) => (
-                  <li key={d.id}>
-                    <Link
-                      href={`/documents/${d.id}`}
-                      className="flex min-h-12 items-center justify-between gap-3 hover:underline"
-                    >
-                      <span className="truncate font-medium">{d.title}</span>
-                      <span className="flex shrink-0 items-center">
-                        {d.count} to check <ChevronRight aria-hidden className="size-5" />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
           <Radar today={data.radar.today} reminders={data.radar.reminders} onChanged={reload} />
 
           {data.documents.length > 0 && (
@@ -96,7 +85,7 @@ export function Home() {
               </div>
               <ul className={documentGrid}>
                 {data.documents.map((d) => (
-                  <DocumentCard key={d.id} document={d} />
+                  <DocumentCard key={d.id} document={d} onStarred={reload} />
                 ))}
               </ul>
             </section>
@@ -137,7 +126,7 @@ function AskBox() {
       />
       <Button
         type="submit"
-        className="border-primary-foreground/50 hover:bg-primary-foreground/15 bg-transparent"
+        className="border-panel-foreground/50 hover:bg-panel-foreground/15 text-panel-foreground bg-transparent"
       >
         Ask
       </Button>

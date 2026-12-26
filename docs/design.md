@@ -117,17 +117,21 @@ Errors always look like `{ "error": { "code": "not_found", "message": "Not found
 
 `AI_PROVIDER=local` (called `mock` in the brief) uses simple rules and Tesseract. It is free and private, and also used by all tests.
 
+**ID numbers.** The worker saves full numbers in `id_numbers`, encrypted with a key made from `AUTH_SECRET` (`packages/db/src/vault.ts`). Changing `AUTH_SECRET` makes them unreadable until documents are read again. A question that only asks for a number is answered in `apps/api/src/id-numbers.ts` without any AI service. Chats store the masked number, and the API puts the full one in when it sends the chat to its owner. Bank card numbers are not kept. Documents read before this was added need "Read again" once.
+
+**Asking.** `POST /threads/:id/messages` with `Accept: application/x-ndjson` reports progress line by line. `replaces` replaces an earlier question and everything after it. `PATCH /threads/:id` renames or pins a chat. `GET /threads` lists chats by their last message, pinned ones first, and `q` searches in names and messages. The web app keeps the open chat in the address and in `sessionStorage`, so Ask opens it again. `GET /documents` also takes `q` and `starred=true`.
+
 ## 7. Version 2
 
-| Part                                    | Status                                                                      |
-| --------------------------------------- | --------------------------------------------------------------------------- |
-| Explanations in English, Hindi and Odia | Built                                                                       |
-| More document types                     | Next                                                                        |
-| Comparing two documents                 | Open                                                                        |
-| Web push reminders                      | Open. Best tested after going live, because phones need HTTPS               |
-| Sharing from WhatsApp into the app      | Open. Needs the installed app on HTTPS, so after going live                 |
-| Sharing a document                      | Built                                                                       |
-| Voice                                   | Open. Needs an account for speech in Hindi and Odia (Sarvam AI or Bhashini) |
+| Part                                | Status                                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------- |
+| Explanations in 23 Indian languages | Built                                                                       |
+| More document types                 | Next                                                                        |
+| Comparing two documents             | Open                                                                        |
+| Web push reminders                  | Open. Best tested after going live, because phones need HTTPS               |
+| Sharing from WhatsApp into the app  | Open. Needs the installed app on HTTPS, so after going live                 |
+| Sharing a document                  | Built                                                                       |
+| Voice                               | Open. Needs an account for speech in Hindi and Odia (Sarvam AI or Bhashini) |
 
 **Explanations.** `POST /documents/:id/explanation` writes one, `GET` returns the saved one or null. They are kept in `document_explanations`, one per document and language, with a fingerprint (`basis`) of the facts and text they came from. When a fact is corrected or the document is read again, the fingerprint differs and the old text is no longer shown. Every point must quote a source, use only its numbers and be in the chosen language. Points that fail are left out.
 

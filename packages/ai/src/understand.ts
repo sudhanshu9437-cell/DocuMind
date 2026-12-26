@@ -2,12 +2,15 @@ import {
   DATE_ORDER,
   DOCUMENT_TYPES,
   findDates,
+  findGovernmentIds,
+  idKindIn,
   isIsoDate,
   maskGovernmentIds,
   maskToLast4,
   maskValue,
   normalizeAmount,
   type DocumentType,
+  type IdKind,
   type ValueType,
 } from "@documind/shared";
 import type { AiProvider, RawField } from "./provider.ts";
@@ -24,12 +27,20 @@ export interface Fact {
   boxes: [number, number, number, number][];
   confidence: number;
 }
+/** A full ID number. Only for encrypted storage: never log it or send it to an AI service. */
+export interface IdNumber {
+  key: string;
+  kind: IdKind | "other";
+  value: string;
+  pageNumber: number | null;
+}
 export interface Understanding {
   docType: DocumentType;
   docTypeConfidence: number;
   title: string;
   summary: string;
   facts: Fact[];
+  numbers: IdNumber[];
   /** The text of every page with ID numbers hidden. This is the only version we store. */
   pages: { number: number; text: string; ocrUsed: boolean }[];
 }
@@ -70,8 +81,59 @@ export async function understand(
         normalizedValue: hide(f.normalizedValue),
       }),
     })),
+    numbers: findNumbers(docType, extraction.fields, readPages, pages),
     pages: pages.map(({ number, text, ocrUsed }) => ({ number, text: hide(text), ocrUsed })),
   };
+}
+
+const plain = (value: string) => value.replace(/[^\p{L}\p{N}]/gu, "").toUpperCase();
+
+/** Collects the full ID numbers: those the facts show, then other government IDs on the pages. */
+export function findNumbers(
+  docType: DocumentType,
+  fields: RawField[],
+  rawPages: Pick<ReadPage, "number" | "text">[],
+  maskedPages: Pick<ReadPage, "number" | "text">[],
+): IdNumber[] {
+  const numbers = new Map<string, IdNumber>();
+  const seen = new Set<string>();
+  const add = (key: string, kind: IdNumber["kind"], value: string, pageNumber: number | null) => {
+    const tidy = value.replace(/\s+/g, " ").trim().slice(0, 60);
+    if (plain(tidy).length < 5 || seen.has(plain(tidy)) || numbers.size >= 20) return;
+    seen.add(plain(tidy));
+    let unique = key.slice(0, 60);
+    for (let n = 2; numbers.has(unique); n++) unique = `${key.slice(0, 55)}_${n}`;
+    numbers.set(unique, { key: unique, kind, value: tidy, pageNumber });
+  };
+
+  const printed = rawPages.flatMap(({ number, text }) =>
+    findGovernmentIds(text).map((id) => ({ ...id, page: number })),
+  );
+  for (const field of fields) {
+    if (typeOf(docType, field) !== "id_masked" || numbers.has(field.key)) continue;
+    let { value } = field;
+    let page: number | null = field.page;
+    if (value.includes("•")) {
+      // The AI only saw dots. Masking keeps the length, so the same place holds the full number.
+      const place = maskedPages
+        .toSorted((a, b) => Number(b.number === field.page) - Number(a.number === field.page))
+        .map(({ number, text }) => ({ number, found: locate(text, value) }))
+        .find(({ found }) => found);
+      if (!place) continue;
+      page = place.number;
+      const raw = rawPages.find((p) => p.number === page)!.text;
+      value = raw.slice(place.found!.start, place.found!.end);
+    }
+    const known = printed.find((id) => plain(id.value) === plain(value))?.kind;
+    const label = DOCUMENT_TYPES[docType].fields[field.key]?.label ?? field.label ?? "";
+    const named = idKindIn(label);
+    // An identity document only says what it is in its text.
+    const fromText =
+      docType === "identity_document" ? idKindIn(rawPages.map((p) => p.text).join(" ")) : undefined;
+    add(field.key, named ?? known ?? fromText ?? "other", value, page);
+  }
+  for (const { kind, value, page } of printed) add(`${kind}_number`, kind, value, page);
+  return [...numbers.values()];
 }
 
 const typeOf = (docType: DocumentType, field: RawField): ValueType | undefined =>

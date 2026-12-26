@@ -1,7 +1,7 @@
 import type { AiProvider } from "@documind/ai";
 import { AiUnavailableError, DocumentError } from "@documind/ai";
 import { chunkPages, readFile, understand } from "@documind/ai/pipeline";
-import { schema, type Db } from "@documind/db";
+import { schema, type Db, type Vault } from "@documind/db";
 import {
   detectFileType,
   documentTypeSchema,
@@ -9,14 +9,16 @@ import {
   type DocumentJob,
 } from "@documind/shared";
 import { documentPrefix, pageKey, thumbKey, type Storage } from "@documind/storage";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, notInArray, sql } from "drizzle-orm";
 
 const { documents, documentPages, extractedFields, chunks, processingJobs, fileDeletions } = schema;
+const { idNumbers } = schema;
 
 export interface ProcessDeps {
   db: Db;
   storage: Storage;
   ai: AiProvider;
+  vault: Vault;
 }
 
 /**
@@ -107,7 +109,11 @@ export async function processDocument(
           and(eq(extractedFields.documentId, doc.id), eq(extractedFields.status, "suggested")),
         );
       const kept = await tx
-        .select({ key: extractedFields.key })
+        .select({
+          key: extractedFields.key,
+          status: extractedFields.status,
+          edited: extractedFields.editedByUser,
+        })
         .from(extractedFields)
         .where(eq(extractedFields.documentId, doc.id));
       const keptKeys = new Set(kept.map((k) => k.key));
@@ -118,6 +124,27 @@ export async function processDocument(
           .values(
             fresh.map((fact) => ({ ...owner, ...fact, position: result.facts.indexOf(fact) })),
           );
+      }
+
+      // A number the user typed stays, and one they rejected does not come back.
+      const settled = kept.filter((k) => k.edited || k.status === "rejected").map((k) => k.key);
+      await tx
+        .delete(idNumbers)
+        .where(
+          and(
+            eq(idNumbers.documentId, doc.id),
+            settled.length > 0 ? notInArray(idNumbers.key, settled) : undefined,
+          ),
+        );
+      const numbers = result.numbers.filter((n) => !settled.includes(n.key));
+      if (numbers.length > 0) {
+        await tx.insert(idNumbers).values(
+          numbers.map(({ value, ...number }) => ({
+            ...owner,
+            ...number,
+            sealed: deps.vault.seal(value, owner),
+          })),
+        );
       }
 
       await tx

@@ -9,7 +9,7 @@ import {
   zonedTime,
   type Radar,
 } from "@documind/shared";
-import { and, desc, eq, lte, ne, sql } from "drizzle-orm";
+import { and, eq, lte, ne } from "drizzle-orm";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -18,7 +18,7 @@ import { listReminders, schedule } from "../reminder-queries.ts";
 import { currentUser } from "../session.ts";
 import { parseId } from "./helpers.ts";
 
-const { reminders, documents, extractedFields } = schema;
+const { reminders } = schema;
 
 const owned = (id: string, userId: string) =>
   and(eq(reminders.id, id), eq(reminders.userId, userId));
@@ -31,35 +31,15 @@ export function radarRoute(db: Db) {
     const user = currentUser(res);
     const { days } = query.parse(req.query);
     const today = dateIn(user.timezone);
-    const [due, toReview] = await Promise.all([
-      listReminders(
-        db,
-        and(
-          eq(reminders.userId, user.id),
-          ne(reminders.status, "done"),
-          lte(reminders.dueOn, addDays(today, days)),
-        ),
+    const due = await listReminders(
+      db,
+      and(
+        eq(reminders.userId, user.id),
+        ne(reminders.status, "done"),
+        lte(reminders.dueOn, addDays(today, days)),
       ),
-      db
-        .select({
-          id: documents.id,
-          title: documents.title,
-          count: sql<number>`count(*)::int`,
-        })
-        .from(documents)
-        .innerJoin(extractedFields, eq(extractedFields.documentId, documents.id))
-        .where(
-          and(
-            eq(documents.userId, user.id),
-            eq(documents.status, "ready"),
-            eq(extractedFields.status, "suggested"),
-          ),
-        )
-        .groupBy(documents.id)
-        .orderBy(desc(documents.createdAt))
-        .limit(20),
-    ]);
-    const body: Radar = { today, reminders: due, toReview };
+    );
+    const body: Radar = { today, reminders: due };
     res.json(body);
   });
   return router;

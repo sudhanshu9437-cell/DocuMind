@@ -5,7 +5,11 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-anek), var(--font-hindi), var(--font-odia), system-ui, sans-serif;
+  --font-sans:
+    var(--font-anek), var(--font-hindi), var(--font-bengali), var(--font-gujarati),
+    var(--font-kannada), var(--font-malayalam), var(--font-odia), var(--font-punjabi),
+    var(--font-tamil), var(--font-telugu), var(--font-meetei), var(--font-olchiki), system-ui,
+    sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -26,6 +30,9 @@
   --color-marigold: var(--marigold);
   --color-marigold-soft: var(--marigold-soft);
   --color-background: var(--background);
+  --color-panel: var(--panel);
+  --color-panel-foreground: var(--panel-foreground);
+  --color-brand: var(--brand);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -57,7 +64,39 @@
   --ring: oklch(0.5 0.1 164);
   --marigold: oklch(0.8 0.16 76);
   --marigold-soft: oklch(0.94 0.06 85);
+  /* Large coloured areas. In the dark theme they are deeper than buttons. */
+  --panel: oklch(0.39 0.08 164);
+  --panel-foreground: oklch(0.99 0.005 165);
+  /* The logo looks the same in both themes. */
+  --brand: oklch(0.39 0.08 164);
+  --shade: oklch(0.25 0.035 168);
   --radius: 0.75rem;
+  color-scheme: light;
+}
+
+.dark {
+  --background: oklch(0.19 0.018 168);
+  --foreground: oklch(0.94 0.012 165);
+  --card: oklch(0.235 0.022 168);
+  --popover: oklch(0.255 0.024 168);
+  --primary: oklch(0.79 0.12 162);
+  --primary-foreground: oklch(0.2 0.04 166);
+  --secondary: oklch(0.31 0.04 166);
+  --secondary-foreground: oklch(0.93 0.03 165);
+  --muted: oklch(0.285 0.022 168);
+  --muted-foreground: oklch(0.74 0.025 166);
+  --accent: oklch(0.31 0.04 166);
+  --accent-foreground: oklch(0.93 0.03 165);
+  --destructive: oklch(0.74 0.15 25);
+  --border: oklch(0.35 0.025 167);
+  --input: oklch(0.52 0.03 167);
+  --ring: oklch(0.7 0.11 162);
+  --marigold: oklch(0.8 0.15 76);
+  --marigold-soft: oklch(0.36 0.06 80);
+  --panel: oklch(0.32 0.06 165);
+  --brand: oklch(0.45 0.09 163);
+  --shade: oklch(0.08 0.01 168);
+  color-scheme: dark;
 }
 
 @theme {
@@ -106,38 +145,97 @@
   }
 }
 
-/* Registered as a length, so that it can be animated. */
-@property --fold {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 56px;
-}
-@keyframes fold {
-  from {
-    --fold: 0px;
-  }
-}
-
 /* The brand's folded corner, for one important panel per page. */
 @utility folded-corner {
   position: relative;
-  clip-path: polygon(
-    0 0,
-    calc(100% - var(--fold, 3.5rem)) 0,
-    100% var(--fold, 3.5rem),
-    100% 100%,
-    0 100%
-  );
-  animation: fold 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 150ms backwards;
+  clip-path: polygon(0 0, calc(100% - 3.5rem) 0, 100% 3.5rem, 100% 100%, 0 100%);
   &::after {
     content: "";
     position: absolute;
     top: 0;
     right: 0;
-    width: var(--fold, 3.5rem);
-    height: var(--fold, 3.5rem);
+    width: 3.5rem;
+    height: 3.5rem;
     border-bottom-left-radius: 0.75rem;
     background: var(--marigold);
+    transform-origin: bottom left;
+    animation: fold 500ms cubic-bezier(0.2, 0.8, 0.2, 1) 200ms backwards;
+  }
+}
+@keyframes fold {
+  from {
+    transform: scale(0);
+  }
+}
+
+/*
+ * The parts of a page, or the items of a list, come up into place one after the other. Only opacity
+ * and transform change, which the browser can animate without drawing the page again.
+ */
+@utility arrive-list {
+  & > * {
+    animation: arrive var(--arrive-time, 450ms) var(--arrive-ease, cubic-bezier(0.16, 1, 0.3, 1))
+      var(--wait, 0ms) backwards;
+  }
+  /* Inside a part that already fades in, items only move. Two fades at once look like flicker. */
+  .arrive-list & > * {
+    animation-name: arrive-inside;
+  }
+  & > :nth-child(1) {
+    --wait: 0ms;
+  }
+  & > :nth-child(2) {
+    --wait: calc(1 * var(--arrive-step, 45ms));
+  }
+  & > :nth-child(3) {
+    --wait: calc(2 * var(--arrive-step, 45ms));
+  }
+  & > :nth-child(4) {
+    --wait: calc(3 * var(--arrive-step, 45ms));
+  }
+  & > :nth-child(n + 5) {
+    --wait: calc(4 * var(--arrive-step, 45ms));
+  }
+}
+/* A slower, calmer arrival for the page or list it is added to. */
+@utility arrive-gently {
+  --arrive-time: 900ms;
+  --arrive-step: 110ms;
+  --arrive-ease: cubic-bezier(0.25, 0.7, 0.3, 1);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.875rem);
+  }
+}
+@keyframes arrive-inside {
+  from {
+    transform: translateY(0.875rem);
+  }
+}
+/* A placeholder that only shows up when loading takes a moment, so quick pages do not flash. */
+@utility arrive-late {
+  animation: arrive-late 300ms ease-out 250ms backwards;
+}
+@keyframes arrive-late {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A thin, soft scrollbar. Add quiet-until-hover to hide it while the pointer is somewhere else. */
+@utility quiet-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: oklch(from var(--foreground) l c h / 0.2) transparent;
+}
+@utility quiet-until-hover {
+  scrollbar-color: transparent transparent;
+  &:hover,
+  &:focus-within {
+    scrollbar-color: oklch(from var(--foreground) l c h / 0.2) transparent;
   }
 }
 
@@ -147,8 +245,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-2xl);
   box-shadow:
-    0 1px 2px oklch(0.25 0.035 168 / 0.04),
-    0 10px 28px -18px oklch(0.25 0.035 168 / 0.22);
+    0 1px 2px oklch(from var(--shade) l c h / 0.04),
+    0 10px 28px -18px oklch(from var(--shade) l c h / 0.22);
 }
 
 /* A surface that can be opened: it rises a little under the pointer. */
@@ -162,8 +260,8 @@
       translate: 0 -3px;
       border-color: var(--primary);
       box-shadow:
-        0 2px 4px oklch(0.25 0.035 168 / 0.05),
-        0 18px 32px -18px oklch(0.25 0.035 168 / 0.38);
+        0 2px 4px oklch(from var(--shade) l c h / 0.05),
+        0 18px 32px -18px oklch(from var(--shade) l c h / 0.38);
     }
   }
 }
@@ -199,6 +297,107 @@
   }
 }
 
+/*
+ * The opening scene: loose papers gather, become the logo, and the scene turns over like a page.
+ * Everything runs in CSS, so it also ends when the scripts are slow.
+ */
+@utility intro-leave {
+  animation: intro-leave 750ms cubic-bezier(0.7, 0, 0.25, 1) var(--leave, 2900ms) both;
+}
+@keyframes intro-leave {
+  0% {
+    clip-path: polygon(0 0, 100% 0, 100% 0, 100% 100%, 0 100%);
+  }
+  50% {
+    clip-path: polygon(0 0, 0 0, 100% 100%, 100% 100%, 0 100%);
+  }
+  100% {
+    clip-path: polygon(0 100%, 0 100%, 0 100%, 0 100%, 0 100%);
+    visibility: hidden;
+  }
+}
+@utility intro-paper {
+  animation: intro-paper 1000ms cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+@keyframes intro-paper {
+  0% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--r));
+  }
+  30% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+}
+@utility intro-draw {
+  stroke-dasharray: 1;
+  animation: intro-draw 700ms ease-in-out 700ms both;
+}
+@keyframes intro-draw {
+  from {
+    stroke-dashoffset: 1;
+    fill-opacity: 0;
+  }
+  70% {
+    fill-opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+}
+@utility intro-fold {
+  transform-origin: 124px 104px;
+  transform-box: view-box;
+  animation: intro-fold 380ms cubic-bezier(0.3, 1.5, 0.6, 1) 1400ms both;
+}
+@keyframes intro-fold {
+  from {
+    transform: scale(0);
+  }
+}
+@utility intro-glow {
+  animation: intro-glow 1500ms ease-in-out 1300ms both;
+}
+@keyframes intro-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+}
+@utility intro-letter {
+  animation: intro-letter 420ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes intro-letter {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+}
+@utility intro-light {
+  animation: intro-light 350ms ease-out both;
+}
+@keyframes intro-light {
+  from {
+    color: oklch(1 0 0 / 0.25);
+    transform: scale(0.8);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -208,6 +407,13 @@
   }
   body {
     @apply bg-background text-foreground text-base antialiased;
+  }
+  /* Fonts for other scripts often have a few Arabic letters too, so these languages ask first. */
+  :lang(ur),
+  :lang(ks),
+  :lang(sd) {
+    font-family: var(--font-arabic), var(--font-sans);
+    line-height: 1.9;
   }
   h1,
   h2,

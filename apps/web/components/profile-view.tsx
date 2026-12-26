@@ -18,11 +18,11 @@ import { Label } from "./ui/label";
 
 export function ProfileView() {
   const { me, signOut } = useMe();
-  const { data, error, reload } = useLoad(api.profile);
+  const { data, error, reload } = useLoad(api.profile, undefined, "profile");
 
   return (
     <div className="max-w-2xl space-y-6">
-      <header className="bg-primary text-primary-foreground folded-corner rounded-2xl p-6 sm:p-8">
+      <header className="bg-panel text-panel-foreground folded-corner rounded-2xl p-6 sm:p-8">
         <div className="flex items-center gap-4 pr-10 sm:gap-5">
           <Avatar me={me} className="size-16 text-2xl sm:size-20 sm:text-3xl" />
           <div className="min-w-0">

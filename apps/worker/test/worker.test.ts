@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createLocalProvider, AiUnavailableError, type AiProvider } from "@documind/ai";
 import { samplePdf, SAMPLES } from "@documind/ai/samples";
 import { env } from "@documind/config";
-import { schema } from "@documind/db";
+import { createVault, schema } from "@documind/db";
 import { createTestDb } from "@documind/db/testing";
 import type { Email } from "@documind/email";
 import { createStorage, documentPrefix, storageOptions, userPrefix } from "@documind/storage";
@@ -15,6 +15,7 @@ const { users, documents, documentPages, extractedFields, chunks, reminders, fil
   schema;
 const storage = createStorage(storageOptions(env));
 const ai = createLocalProvider();
+const vault = createVault("test-secret");
 const userId = randomUUID();
 const bill = SAMPLES[0]!;
 let database: Awaited<ReturnType<typeof createTestDb>>;
@@ -56,7 +57,7 @@ async function uploaded(
 }
 const run = (doc: { id: string; runId: string }, provider: AiProvider = ai, number = 1) =>
   processDocument(
-    { db, storage, ai: provider },
+    { db, storage, ai: provider, vault },
     { documentId: doc.id, runId: doc.runId },
     { number, isLast: number === 3 },
   );
@@ -66,6 +67,33 @@ const facts = (id: string) =>
   db.select().from(extractedFields).where(eq(extractedFields.documentId, id));
 
 describe("processing", () => {
+  it("keeps ID numbers only encrypted, and a corrected one stays", async () => {
+    const pan = SAMPLES.find((s) => s.name === "pan-card")!;
+    const doc = await uploaded(await samplePdf(pan.lines));
+    expect(await run(doc)).toBe("done");
+    const numbers = () =>
+      db.select().from(schema.idNumbers).where(eq(schema.idNumbers.documentId, doc.id));
+    const [saved] = await numbers();
+    expect(saved).toMatchObject({ key: "pan_number", kind: "pan", pageNumber: 1 });
+    expect(vault.open(saved!.sealed, saved!)).toBe("ABCPS1234F");
+    expect(vault.open(saved!.sealed, { userId, documentId: randomUUID() })).toBeNull();
+    const text = await db.select().from(chunks).where(eq(chunks.documentId, doc.id));
+    expect(JSON.stringify([await facts(doc.id), text, saved])).not.toContain("ABCPS1234F");
+
+    const place = { userId, documentId: doc.id };
+    await db
+      .update(schema.idNumbers)
+      .set({ sealed: vault.seal("ABCPS1234X", place) })
+      .where(eq(schema.idNumbers.documentId, doc.id));
+    await db
+      .update(extractedFields)
+      .set({ editedByUser: true, status: "confirmed" })
+      .where(and(eq(extractedFields.documentId, doc.id), eq(extractedFields.key, "pan_number")));
+    await db.update(documents).set({ status: "uploaded" }).where(eq(documents.id, doc.id));
+    expect(await run(doc)).toBe("done");
+    expect((await numbers()).map((n) => vault.open(n.sealed, n))).toEqual(["ABCPS1234X"]);
+  });
+
   it("reads a document, and running it again does not duplicate anything", async () => {
     const doc = await uploaded(await samplePdf(bill.lines));
     expect(await run(doc)).toBe("done");

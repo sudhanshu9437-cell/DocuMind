@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Ask } from "@/components/ask";
 
 export const metadata: Metadata = { title: "Ask" };
 
-export default async function AskPage(props: {
-  searchParams: Promise<{ q?: string; thread?: string; document?: string }>;
-}) {
-  const { q, thread, document } = await props.searchParams;
-  return <Ask question={q} threadId={thread} documentId={document} />;
+export default function AskPage() {
+  return (
+    <Suspense>
+      <Ask />
+    </Suspense>
+  );
 }

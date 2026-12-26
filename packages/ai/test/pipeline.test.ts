@@ -36,7 +36,13 @@ describe("digital PDFs", () => {
     };
     const result = await understand(pages, spy);
     expect(seen.join()).not.toMatch(/2345 6789 0123/);
-    const stored = JSON.stringify({ ...result, chunks: chunkPages(result.pages) });
+    // Full numbers are only in this list, which the worker encrypts.
+    const { numbers, ...rest } = result;
+    expect(numbers).toMatchObject([
+      { key: "policy_number", kind: "policy", value: "SH/2026/00987654" },
+      { key: "aadhaar_number", kind: "aadhaar", value: "2345 6789 0123" },
+    ]);
+    const stored = JSON.stringify({ ...rest, chunks: chunkPages(result.pages) });
     expect(stored).not.toMatch(/2345 6789|00987654/);
     expect(stored).toContain("•••• 7654");
   });

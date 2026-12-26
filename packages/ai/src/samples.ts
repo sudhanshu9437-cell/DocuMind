@@ -136,6 +136,61 @@ export const SAMPLES: Sample[] = [
     ],
     expected: { date_1: "2027-01-25", amount_1: "12500" },
   },
+  {
+    name: "pan-card",
+    docType: "pan_card",
+    lines: [
+      "INCOME TAX DEPARTMENT",
+      "Permanent Account Number: ABCPS1234F",
+      "Name: ASHA SAMPLE",
+      "Father's Name: RAVI SAMPLE",
+      "Date of Birth: 05/06/1998",
+    ],
+    expected: {
+      name: "ASHA SAMPLE",
+      fathers_name: "RAVI SAMPLE",
+      date_of_birth: "1998-06-05",
+      pan_number: "•••• 234F",
+    },
+  },
+  {
+    name: "aadhaar-card",
+    docType: "aadhaar_card",
+    lines: [
+      "UNIQUE IDENTIFICATION AUTHORITY OF INDIA",
+      "Name: RAVI SAMPLE",
+      "DOB: 11/02/1968",
+      "Gender: MALE",
+      "Aadhaar Number: 2345 6789 0124",
+    ],
+    expected: {
+      name: "RAVI SAMPLE",
+      date_of_birth: "1968-02-11",
+      gender: "MALE",
+      aadhaar_number: "•••• 0124",
+    },
+  },
+  {
+    name: "marksheet",
+    docType: "marksheet",
+    lines: [
+      "STATEMENT OF MARKS",
+      "Board: Sample Board of Secondary Education",
+      "Student Name: ASHA SAMPLE",
+      "Roll Number: 104AB0217",
+      "Total Marks: 512 / 600",
+      "Percentage: 85.33",
+      "Result: PASS, FIRST DIVISION",
+    ],
+    expected: {
+      board: "Sample Board of Secondary Education",
+      name: "ASHA SAMPLE",
+      roll_number: "104AB0217",
+      total_marks: "512 / 600",
+      percentage: "85.33",
+      result: "PASS, FIRST DIVISION",
+    },
+  },
 ];
 
 export async function samplePdf(lines: string[], pages = 1): Promise<Uint8Array> {

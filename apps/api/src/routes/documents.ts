@@ -1,13 +1,15 @@
 import { normalize } from "@documind/ai";
-import { schema, type Db } from "@documind/db";
+import { schema, type Db, type Vault } from "@documind/db";
 import {
   addDays,
   createDocumentSchema,
   dateIn,
   detectFileType,
   DOCUMENT_ERRORS,
+  DOCUMENT_TYPES,
   documentStatusSchema,
   documentTypeSchema,
+  idKindIn,
   MIME_EXTENSIONS,
   reminderTitle,
   updateDocumentSchema,
@@ -20,7 +22,7 @@ import {
   type Recurrence,
 } from "@documind/shared";
 import { documentPrefix, pageKey, thumbKey, type Storage } from "@documind/storage";
-import { and, asc, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -28,10 +30,10 @@ import { HttpError, notFound } from "../errors.ts";
 import { enforce, type Limits } from "../limits.ts";
 import { listReminders, schedule } from "../reminder-queries.ts";
 import { currentUser } from "../session.ts";
-import { decodeCursor, encodeCursor, parseId } from "./helpers.ts";
+import { likePattern, decodeCursor, encodeCursor, parseId } from "./helpers.ts";
 
 const { documents, documentPages, extractedFields, folders, reminders, processingJobs } = schema;
-const { chatMessages, fileDeletions, auditEvents } = schema;
+const { chatMessages, fileDeletions, auditEvents, idNumbers } = schema;
 
 export interface DocumentDeps {
   db: Db;
@@ -101,6 +103,7 @@ export function documentRoutes(deps: DocumentDeps) {
           ? await storage.signDownload(thumbKey(documentPrefix(doc.userId, doc.id)))
           : null,
         toReview,
+        starred: doc.starred,
         createdAt: doc.createdAt.toISOString(),
       })),
     );
@@ -119,12 +122,16 @@ export function documentRoutes(deps: DocumentDeps) {
     await checkFolder(input.folderId, userId);
     const id = randomUUID();
     const storageKey = `${documentPrefix(userId, id)}original.${MIME_EXTENSIONS[input.mimeType]}`;
-    const title = input.filename.replace(/\.[^.]+$/, "").slice(0, 120) || "Document";
+    const title =
+      input.title ?? (input.filename.replace(/\.[^.]+$/, "").slice(0, 120) || "Document");
     await db.insert(documents).values({
       id,
       userId,
       storageKey,
       title,
+      titleEdited: input.title !== undefined,
+      docType: input.docType,
+      docTypeLocked: input.docType !== undefined,
       folderId: input.folderId,
       mimeType: input.mimeType,
       sizeBytes: input.sizeBytes,
@@ -167,6 +174,8 @@ export function documentRoutes(deps: DocumentDeps) {
     folder: z.union([z.uuid(), z.literal("none")]).optional(),
     type: documentTypeSchema.optional(),
     status: documentStatusSchema.optional(),
+    starred: z.literal("true").optional(),
+    q: z.string().trim().max(100).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(30),
     cursor: z.string().optional(),
   });
@@ -183,6 +192,8 @@ export function documentRoutes(deps: DocumentDeps) {
         query.folder && query.folder !== "none" ? eq(documents.folderId, query.folder) : undefined,
         query.type && eq(documents.docType, query.type),
         query.status && eq(documents.status, query.status),
+        query.starred && eq(documents.starred, true),
+        query.q ? matches(query.q) : undefined,
         after
           ? sql`(${documents.createdAt}, ${documents.id}) < (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`
           : undefined,
@@ -218,7 +229,7 @@ export function documentRoutes(deps: DocumentDeps) {
   router.patch("/:id", async (req, res) => {
     const userId = currentUser(res).id;
     const doc = await find(parseId(req.params.id), userId);
-    const { title, folderId, docType } = updateDocumentSchema.parse(req.body);
+    const { title, folderId, docType, starred } = updateDocumentSchema.parse(req.body);
     await checkFolder(folderId, userId);
     const newType = docType !== undefined && docType !== doc.docType;
     if (newType) {
@@ -231,6 +242,7 @@ export function documentRoutes(deps: DocumentDeps) {
         updatedAt: new Date(),
         ...(title !== undefined && { title, titleEdited: true }),
         ...(folderId !== undefined && { folderId }),
+        ...(starred !== undefined && { starred }),
         ...(newType && { docType, docTypeLocked: true, status: "uploaded", runId: randomUUID() }),
       })
       .where(owned(doc.id, userId))
@@ -304,6 +316,32 @@ export function documentRoutes(deps: DocumentDeps) {
   return router;
 }
 
+/** Every word must be in the name, summary, type, folder or facts. Always combined with the owner. */
+function matches(search: string): SQL | undefined {
+  return and(
+    ...search
+      .split(/\s+/)
+      .slice(0, 8)
+      .map((word) => {
+        const pattern = likePattern(word);
+        const types = Object.entries(DOCUMENT_TYPES)
+          .filter(([, { label }]) => label.toLowerCase().includes(word.toLowerCase()))
+          .map(([key]) => key);
+        return or(
+          ilike(documents.title, pattern),
+          ilike(documents.summary, pattern),
+          types.length > 0 ? inArray(documents.docType, types) : undefined,
+          sql`exists (select 1 from ${folders} where ${folders.id} = ${documents.folderId}
+            and ${folders.name} ilike ${pattern})`,
+          sql`exists (select 1 from ${extractedFields}
+            where ${extractedFields.documentId} = ${documents.id}
+            and ${extractedFields.status} <> 'rejected'
+            and ${extractedFields.normalizedValue} ilike ${pattern})`,
+        );
+      }),
+  );
+}
+
 /** One page of a document of this owner. The caller decides who may see it. */
 export async function readPage(db: Db, doc: Pick<Row, "id" | "userId">, number: unknown) {
   const pageNumber = z.coerce.number().int().min(1).max(1000).safeParse(number);
@@ -350,7 +388,7 @@ const FREQUENCIES: [RegExp, Recurrence][] = [
   [/year|annual/i, "yearly"],
 ];
 
-export function fieldRoutes(db: Db) {
+export function fieldRoutes({ db, vault }: { db: Db; vault: Vault }) {
   const router = Router();
 
   router.patch("/:id", async (req, res) => {
@@ -364,6 +402,11 @@ export function fieldRoutes(db: Db) {
       if (!row) throw notFound();
       if (input.action === "reject") {
         await tx.delete(reminders).where(eq(reminders.fieldId, id));
+        if (row.valueType === "id_masked") {
+          await tx
+            .delete(idNumbers)
+            .where(and(eq(idNumbers.documentId, row.documentId), eq(idNumbers.key, row.key)));
+        }
         const [rejected] = await tx
           .update(extractedFields)
           .set({ status: "rejected", confirmedAt: null })
@@ -392,6 +435,22 @@ export function fieldRoutes(db: Db) {
         })
         .where(mine)
         .returning();
+
+      // The fact shows the last 4 characters. The number as typed is kept encrypted.
+      if (typed && row.valueType === "id_masked" && !input.value!.includes("•")) {
+        const sealed = vault.seal(input.value!, row);
+        await tx
+          .insert(idNumbers)
+          .values({
+            documentId: row.documentId,
+            userId: user.id,
+            key: row.key,
+            kind: idKindIn(row.label) ?? "other",
+            sealed,
+            pageNumber: row.pageNumber,
+          })
+          .onConflictDoUpdate({ target: [idNumbers.documentId, idNumbers.key], set: { sealed } });
+      }
 
       const [doc] = await tx
         .select({ docType: documents.docType })

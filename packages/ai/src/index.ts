@@ -13,12 +13,14 @@ export function createAiProvider(env: {
   AI_PROVIDER: "gemini" | "local";
   AI_API_KEY: string;
   AI_MODEL: string;
+  AI_FAST_MODEL: string;
   AI_EMBEDDING_MODEL: string;
 }): AiProvider {
   return env.AI_PROVIDER === "gemini"
     ? createGeminiProvider({
         apiKey: env.AI_API_KEY,
         model: env.AI_MODEL,
+        fastModel: env.AI_FAST_MODEL,
         embeddingModel: env.AI_EMBEDDING_MODEL,
       })
     : createLocalProvider();

@@ -15,11 +15,11 @@ const SECTIONS = [
   },
   {
     title: "ID numbers",
-    text: "Aadhaar and PAN numbers, and account and policy numbers we recognise, are stored as their last 4 characters. The original file still shows what is printed on it. A number written in an unusual way can be missed.",
+    text: "Aadhaar and PAN numbers, and account and policy numbers we recognise, are shown as their last 4 characters in the text and facts of a document. The full number is stored encrypted, so that Ask can tell it to you. It is never shown to people you share a document with, but they can see what is printed on the page. Bank card numbers are not stored. A number written in an unusual way can be missed.",
   },
   {
     title: "AI service",
-    text: "The app can read documents with simple rules on its own server, or with Google’s Gemini service. The window where you add a document says which one is on. With Gemini, the text of your documents, the facts found in them and your questions are sent to Google. For photos and scans the picture itself is sent, so any ID number in the picture is visible to Google.",
+    text: "The app can read documents with simple rules on its own server, or with Google’s Gemini service. The window where you add a document says which one is on. With Gemini, the text of your documents, the facts found in them and your questions are sent to Google. Aadhaar, PAN, passport and voter ID numbers are hidden in that text, and a question that only asks for an ID number is answered without Google. For photos and scans the picture itself is sent, so any ID number in the picture is visible to Google.",
   },
   {
     title: "Asking by voice",

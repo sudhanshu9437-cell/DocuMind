@@ -8,6 +8,10 @@ const QUESTIONS: Partial<Record<DocumentType, string[]>> = {
   ],
   life_insurance: ["When is the next life insurance premium due?", "What is the sum assured?"],
   vehicle_document: ["Until when is the vehicle document valid?", "What is the vehicle number?"],
+  pan_card: ["What is the PAN number?", "What is the date of birth on the PAN card?"],
+  aadhaar_card: ["What is the Aadhaar number?", "What is the address on the Aadhaar card?"],
+  identity_document: ["When does the ID expire?", "What is the ID number?"],
+  marksheet: ["What is the percentage in the marksheet?", "What are the total marks?"],
   warranty: ["When does the warranty end?", "What does the warranty cover?"],
 };
 

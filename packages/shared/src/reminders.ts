@@ -81,6 +81,5 @@ export type UpdateReminder = z.infer<typeof updateReminderSchema>;
 export const radarSchema = z.object({
   today: z.string(),
   reminders: z.array(reminderSchema),
-  toReview: z.array(z.object({ id: z.uuid(), title: z.string(), count: z.number() })),
 });
 export type Radar = z.infer<typeof radarSchema>;

@@ -91,6 +91,30 @@ const KEYWORDS: Record<Exclude<DocumentType, "other">, RegExp[]> = {
     /registration (no|number|mark)|vehicle (no|number)/i,
     /chassis|engine (no|number)/i,
   ],
+  aadhaar_card: [
+    /\ba+dh?a+r\b/i,
+    /unique identification|uidai|government of india/i,
+    /•{4} ?•{4} ?\d{4}/,
+    /\b(male|female|dob|year of birth|date of birth)\b/i,
+  ],
+  pan_card: [
+    /income tax department/i,
+    /permanent account number/i,
+    /•{6}\d{3}[A-Z]/,
+    /father['’]?s name/i,
+  ],
+  identity_document: [
+    /passport|driving licen[cs]e|voter|elector/i,
+    /republic of india|election commission|transport department|union of india/i,
+    /date of (issue|expiry)|valid (till|until)/i,
+    /nationality|place of birth|blood group|class of vehicle/i,
+  ],
+  marksheet: [
+    /mark ?sheet|statement of marks|grade (card|sheet)|\bresult\b/i,
+    /roll (no|number)/i,
+    /\bboard\b|university|examination|semester/i,
+    /\b(cgpa|sgpa|percentage|marks obtained|total marks)\b/i,
+  ],
   warranty: [
     /warranty/i,
     /warranty (card|period|certificate|valid)/i,
@@ -151,6 +175,22 @@ const LABELS: Record<string, string> = {
     "warranty (?:ends?|expir(?:y|es)|valid (?:until|till|upto|up to))(?: date| on)?",
   seller: "seller|dealer|retailer|sold by",
   invoice_number: "invoice (?:no|number)",
+  name: "(?:student(?:['’]s)? |candidate(?:['’]s)? )?name(?: of (?:the )?(?:student|candidate))?",
+  fathers_name: "father['’]?s name",
+  date_of_birth: "date of birth|dob",
+  gender: "gender|sex",
+  address: "address",
+  aadhaar_number: "(?:your )?a+dh?a+r(?: (?:no|number))?",
+  pan_number: "permanent account number(?: card)?|pan(?: (?:no|number))?",
+  id_number: "(?:passport|licen[cs]e|dl|epic|voter id|id) (?:no|number)",
+  issue_date: "(?:date of issue|issue date)",
+  exam: "exam(?:ination)?",
+  board: "board|university",
+  roll_number: "roll (?:no|number)",
+  exam_year: "year(?: of (?:passing|examination))?",
+  total_marks: "total marks|grand total|marks obtained",
+  percentage: "percentage|cgpa|sgpa",
+  result: "result",
 };
 
 function readValue(type: ValueType, text: string): string | null {
@@ -291,7 +331,10 @@ function answer(question: string, sources: Source[]): RawAnswer {
   const asksDate = /\b(when|date|day)\b/i.test(question);
   const asksAmount = /\bhow much\b|\b(amount|cost|price|premium)\b/i.test(question);
 
+  // A list of papers only answers a request for a paper, not a question about what is in it.
+  const asksPaper = /\b(show|open|find|list|which|documents?|papers?)\b/i.test(question);
   const scored = sources
+    .filter((source) => source.kind !== "document" || asksPaper)
     .map((source) => {
       const have = new Set(keywords(`${source.documentTitle} ${source.text}`));
       const share = wanted.filter((w) => have.has(w)).length / wanted.length;
@@ -306,6 +349,13 @@ function answer(question: string, sources: Source[]): RawAnswer {
   const best = scored[0]?.source;
   if (!best) return none;
 
+  if (best.kind === "document") {
+    return {
+      found: true,
+      answer: `I found “${best.documentTitle}”.`,
+      citations: [{ sourceId: best.id, quote: best.text }],
+    };
+  }
   if (best.kind === "fact") {
     return {
       found: true,

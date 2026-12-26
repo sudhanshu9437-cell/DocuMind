@@ -1,4 +1,4 @@
-import { detectLanguage, type Explanation, type Language } from "@documind/shared";
+import { isWrittenIn, type Explanation, type Language } from "@documind/shared";
 import type { AiProvider, Source } from "./provider.ts";
 import { isPlainText, numbersIn, verify } from "./qa.ts";
 
@@ -18,7 +18,7 @@ export async function explainDocument(
     const overviewIsGood =
       overview !== "" &&
       isPlainText(overview) &&
-      detectLanguage(overview) === language &&
+      isWrittenIn(language, overview) &&
       numbersIn(overview).every((n) => known.has(n));
     if (!overviewIsGood) continue;
 
@@ -28,7 +28,7 @@ export async function explainDocument(
         { found: true, answer: `${heading}\n${text}`, citations },
         { sources, question: "" },
       );
-      if (!used || !text.trim() || detectLanguage(text) !== language) return [];
+      if (!used || !text.trim() || !isWrittenIn(language, text)) return [];
       const { source } = used[0]!;
       return [{ heading, text, page: source.page, quote: source.snippet ?? quote }];
     });

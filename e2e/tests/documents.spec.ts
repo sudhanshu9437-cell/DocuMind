@@ -1,7 +1,7 @@
 import { samplePdf, samplePhoto, SAMPLES } from "@documind/ai/samples";
 import { addDays, dateIn } from "@documind/shared";
 import { expect, test } from "@playwright/test";
-import { cleanUpUser, logIn, newEmail, shot } from "./helpers.ts";
+import { conversation, cleanUpUser, logIn, newEmail, shot } from "./helpers.ts";
 
 const email = newEmail();
 cleanUpUser(email);
@@ -31,6 +31,10 @@ test("a document is read, checked, remembered, asked about and deleted", async (
     { name: "bill.pdf", mimeType: "application/pdf", buffer: Buffer.from(await samplePdf(bill)) },
     { name: "fake.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a pdf") },
   ]);
+  // Nothing is added before the person has said what the files are.
+  await expect(page.getByRole("heading", { name: "Add 2 documents" })).toBeVisible();
+  await shot(page, "21-details");
+  await page.getByRole("button", { name: "Add all 2" }).click();
   await expect(page.getByText("This file is not a real PDF")).toBeVisible();
   await shot(page, "21-upload");
   await page.getByRole("link", { name: "Open", exact: true }).click();
@@ -68,6 +72,24 @@ test("a document is read, checked, remembered, asked about and deleted", async (
   // Questions are answered from the corrected facts, with a source.
   await page.getByRole("link", { name: "Home" }).click();
   await expect(page.getByRole("heading", { name: "What is coming up" })).toBeVisible();
+  // The panel at the top keeps its size when slow data arrives, so nothing below it jumps.
+  await page.route("**/radar", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.reload();
+  const panelHeight = () =>
+    page.locator("main header").evaluate((element: HTMLElement) => element.offsetHeight);
+  await expect(page.getByRole("heading", { name: "What is coming up" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recent documents" })).toHaveCount(0);
+  const early = await panelHeight();
+  await expect(page.getByRole("heading", { name: "Recent documents" })).toBeVisible();
+  expect(await panelHeight()).toBe(early);
+  const animation = await page
+    .locator("main header")
+    .evaluate((element) => getComputedStyle(element).animation);
+  expect(animation).toContain("0.9s");
+  await page.unroute("**/radar");
   await expect(page.getByRole("heading", { name: "Pay the electricity bill" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await shot(page, "25-home", true);
@@ -75,24 +97,39 @@ test("a document is read, checked, remembered, asked about and deleted", async (
     .getByLabel("Ask about your documents")
     .fill("What amount is due on the electricity bill?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
-  await expect(page.getByText("Amount due: ₹1,500.", { exact: false }).first()).toBeVisible();
+  await expect(
+    conversation(page).getByText("Amount due: ₹1,500.", { exact: false }).first(),
+  ).toBeVisible();
   await expect(page).toHaveURL(/thread=/);
   await page.getByLabel("Your question").fill("When is my flight to Delhi?");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("I could not find this in your documents.")).toBeVisible();
+  await expect(
+    conversation(page).getByText("I could not find this in your documents.").first(),
+  ).toBeVisible();
   await shot(page, "26-ask", true);
   await page.reload();
-  await expect(page.getByText("When is my flight to Delhi?")).toBeVisible();
+  await expect(conversation(page).getByText("When is my flight to Delhi?").first()).toBeVisible();
   await page.getByRole("list", { name: "Sources" }).getByRole("link").first().click();
   await expect(page.getByRole("heading", { name: "What we found" })).toBeVisible();
 
   // A suggested question, asked about one document, and a reminder from its answer.
+  // The way back leads to the same chat, from the document and from the menu.
+  await page.getByRole("link", { name: "Back to chat" }).click();
+  await expect(conversation(page).getByText("When is my flight to Delhi?").first()).toBeVisible();
+  await expect(page).toHaveURL(/thread=/);
+  await page.getByRole("list", { name: "Sources" }).getByRole("link").first().click();
+  await expect(page.getByRole("heading", { name: "What we found" })).toBeVisible();
+  await page.goBack();
+  await expect(conversation(page).getByText("When is my flight to Delhi?").first()).toBeVisible();
+  await page.getByRole("link", { name: "Home" }).click();
   await page.getByRole("link", { name: "Ask", exact: true }).click();
+  await expect(conversation(page).getByText("When is my flight to Delhi?").first()).toBeVisible();
+  await page.getByRole("button", { name: "New chat" }).click();
   await expect(page.getByText("You could ask")).toBeVisible();
   await shot(page, "26-ask-start", true);
   await page.getByLabel("Look in").selectOption({ index: 1 });
   await page.getByRole("button", { name: "When is the electricity bill due?" }).click();
-  await expect(page.getByText("Only about:")).toBeVisible();
+  await expect(page.getByLabel("Look in")).not.toHaveValue("");
   await page.getByRole("button", { name: "Remind me" }).click();
   await expect(page.getByLabel("Due date")).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
   await page.keyboard.press("Escape");
@@ -110,6 +147,8 @@ test("a document is read, checked, remembered, asked about and deleted", async (
     mimeType: "image/jpeg",
     buffer: Buffer.from(await samplePhoto(SAMPLES[3]!.lines)),
   });
+  await shot(page, "21-details-photo");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("link", { name: "Open", exact: true }).click();
   await expect(fact("Valid until").getByText("4 Mar 2027")).toBeVisible({ timeout: 45_000 });
   await fact("Valid until").getByRole("button", { name: "Correct" }).click();
@@ -141,9 +180,13 @@ test("a document is read, checked, remembered, asked about and deleted", async (
   await expect(wide.getByTestId("highlight").first()).toBeVisible();
   await shot(wide, "29-document-desktop");
   await wide.getByRole("link", { name: "Ask", exact: true }).click();
-  await wide.getByLabel("Earlier chats").selectOption({ index: 1 });
+  await wide
+    .getByRole("region", { name: "Earlier chats" })
+    .getByRole("button", { name: "When is my flight to Delhi?", exact: true })
+    .first()
+    .click();
   await expect(
-    wide.getByRole("listitem").filter({ hasText: "When is my flight to Delhi?" }),
+    conversation(wide).getByText("I could not find this in your documents.").first(),
   ).toBeVisible();
   await shot(wide, "30-ask-desktop");
   await wide.goto("/privacy");

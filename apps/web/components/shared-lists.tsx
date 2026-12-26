@@ -18,10 +18,14 @@ import { Button } from "./ui/button";
 
 /** Everything that was shared, in both directions. */
 export function SharedLists() {
-  const { data, error, reload } = useLoad(async () => {
-    const [received, sent] = await Promise.all([api.sharedDocuments(), api.sentShares()]);
-    return { received, sent };
-  });
+  const { data, error, reload } = useLoad(
+    async () => {
+      const [received, sent] = await Promise.all([api.sharedDocuments(), api.sentShares()]);
+      return { received, sent };
+    },
+    undefined,
+    "shared",
+  );
 
   return (
     <>
@@ -133,7 +137,12 @@ function Card(props: {
     >
       <span className="bg-muted grid h-24 w-18 shrink-0 place-items-center overflow-hidden rounded-lg border">
         {props.thumbnailUrl ? (
-          <img src={props.thumbnailUrl} alt="" className="size-full object-cover object-top" />
+          <img
+            decoding="async"
+            src={props.thumbnailUrl}
+            alt=""
+            className="size-full object-cover object-top"
+          />
         ) : (
           <FileText aria-hidden className="text-muted-foreground size-7" />
         )}

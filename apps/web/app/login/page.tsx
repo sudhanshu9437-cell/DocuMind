@@ -298,8 +298,8 @@ export default function LoginPage() {
           )}
         </div>
       </main>
-      <aside className="bg-primary hidden flex-col justify-center gap-8 p-12 lg:flex">
-        <p className="text-primary-foreground mx-auto max-w-md text-4xl leading-snug font-semibold text-balance">
+      <aside className="bg-panel hidden flex-col justify-center gap-8 p-12 lg:flex">
+        <p className="text-panel-foreground mx-auto max-w-md text-4xl leading-snug font-semibold text-balance">
           Your family’s paperwork, understood and remembered.
         </p>
         <ExampleBill onDark />

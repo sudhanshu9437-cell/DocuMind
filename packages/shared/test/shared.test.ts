@@ -5,9 +5,12 @@ import {
   detectFileType,
   findDates,
   isIsoDate,
+  findGovernmentIds,
+  isAadhaar,
   maskGovernmentIds,
   maskToLast4,
   maskValue,
+  revealNumbers,
   nextDueDate,
   nextReminderAt,
   normalizeAmount,
@@ -137,5 +140,25 @@ describe("upcomingDate", () => {
     ["ଏହା ୩୧ ମାର୍ଚ୍ଚ ୨୦୨୭ ରେ ଶେଷ ହେବ।", ["Valid until 31/03/2027"], "2027-03-31"],
   ])("finds the date in %j", (answer, quotes, expected) => {
     expect(upcomingDate(answer, quotes, today)).toBe(expected);
+  });
+});
+
+describe("full ID numbers", () => {
+  it("knows an Aadhaar number by its check digit or by the words around it", () => {
+    expect(isAadhaar("2345 6789 0124")).toBe(true);
+    expect(isAadhaar("2345 6789 0125")).toBe(false);
+    expect(findGovernmentIds("Consumer Number: 4012 3344 4821")).toEqual([]);
+    expect(findGovernmentIds("Card 4111 1111 1111 1111, Aadhaar")).toEqual([]);
+    expect(findGovernmentIds("PAN ABCPS1234F")).toMatchObject([
+      { kind: "pan", value: "ABCPS1234F" },
+    ]);
+  });
+  it("puts them back only where it is clear which one is meant", () => {
+    const text = "PAN •••• 234F and ••••••234F, Aadhaar •••• •••• 0124.";
+    expect(revealNumbers(text, ["ABCPS1234F", "2345 6789 0124"])).toBe(
+      "PAN ABCPS1234F and ABCPS1234F, Aadhaar 2345 6789 0124.",
+    );
+    expect(revealNumbers("•••• 234F", ["ABCPS1234F", "ZZZPS1234F"])).toBe("•••• 234F");
+    expect(revealNumbers("•••• 234F", [])).toBe("•••• 234F");
   });
 });

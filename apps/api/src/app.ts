@@ -1,5 +1,5 @@
 import type { AiProvider } from "@documind/ai";
-import type { Db } from "@documind/db";
+import type { Db, Vault } from "@documind/db";
 import type { ApiError, DocumentJob, Health, PublicConfig } from "@documind/shared";
 import type { Storage } from "@documind/storage";
 import { toNodeHandler } from "better-auth/node";
@@ -25,6 +25,7 @@ export interface AppDeps {
   auth: Auth;
   storage: Storage;
   ai: AiProvider;
+  vault: Vault;
   enqueue: (job: DocumentJob) => Promise<void>;
   limits: Limits;
   trustProxyHops: number;
@@ -95,12 +96,12 @@ export function createApp(deps: AppDeps) {
   const api = express.Router();
   api.use(requireUser(deps.auth));
   api.use("/me", meRoutes(deps.db));
-  api.use("/folders", folderRoutes(deps.db));
+  api.use("/folders", folderRoutes(deps));
   api.use("/documents", documentRoutes(deps));
   api.use("/documents", explanationRoutes(deps));
   api.use("/documents", documentShareRoutes(deps));
   api.use("/shared", sharedRoutes(deps));
-  api.use("/fields", fieldRoutes(deps.db));
+  api.use("/fields", fieldRoutes(deps));
   api.use("/radar", radarRoute(deps.db));
   api.use("/reminders", reminderRoutes(deps.db));
   api.use("/threads", threadRoutes(deps));

@@ -1,6 +1,13 @@
 import { schema, type Db } from "@documind/db";
-import { createFolderSchema, MAX_FOLDERS, updateFolderSchema, type Folder } from "@documind/shared";
-import { and, asc, eq } from "drizzle-orm";
+import {
+  createFolderSchema,
+  MAX_FOLDERS,
+  updateFolderSchema,
+  type Folder,
+  type FolderList,
+} from "@documind/shared";
+import { documentPrefix, thumbKey, type Storage } from "@documind/storage";
+import { and, asc, eq, isNull, sql, type SQL } from "drizzle-orm";
 import { Router } from "express";
 import { HttpError, notFound } from "../errors.ts";
 import { currentUser } from "../session.ts";
@@ -11,12 +18,45 @@ const { folders, documents } = schema;
 /** The only way to address one folder: its id AND its owner. */
 const owned = (id: string, userId: string) => and(eq(folders.id, id), eq(folders.userId, userId));
 
-const toFolder = (row: typeof folders.$inferSelect): Folder => ({
-  id: row.id,
-  name: row.name,
-  kind: row.kind,
-  createdAt: row.createdAt.toISOString(),
-});
+/** Folders of one user, with what is inside. */
+async function present(db: Db, storage: Storage, userId: string, only?: SQL): Promise<Folder[]> {
+  const [rows, contents, due] = await Promise.all([
+    db
+      .select()
+      .from(folders)
+      .where(and(eq(folders.userId, userId), only))
+      .orderBy(asc(folders.createdAt), asc(folders.id)),
+    db.execute<{ folder_id: string; count: number; newest: string[] | null }>(sql`
+      select folder_id, count(*)::int as count,
+        (array_agg(id::text order by created_at desc) filter (where page_count > 0))[1:3] as newest
+      from documents
+      where user_id = ${userId} and folder_id is not null and status <> 'pending_upload'
+      group by folder_id`),
+    db.execute<{ folder_id: string; title: string; due_on: string }>(sql`
+      select distinct on (d.folder_id) d.folder_id, r.title, r.due_on::text as due_on
+      from reminders r join documents d on d.id = r.document_id
+      where r.user_id = ${userId} and d.folder_id is not null
+        and r.status not in ('done', 'suggested')
+      order by d.folder_id, r.due_on`),
+  ]);
+  const inside = new Map(contents.map((c) => [c.folder_id, c]));
+  const next = new Map(due.map((d) => [d.folder_id, { title: d.title, dueOn: d.due_on }]));
+  return Promise.all(
+    rows.map(async (row) => ({
+      id: row.id,
+      name: row.name,
+      kind: row.kind,
+      createdAt: row.createdAt.toISOString(),
+      documentCount: inside.get(row.id)?.count ?? 0,
+      thumbnails: await Promise.all(
+        (inside.get(row.id)?.newest ?? []).map((id) =>
+          storage.signDownload(thumbKey(documentPrefix(userId, id))),
+        ),
+      ),
+      nextDue: next.get(row.id) ?? null,
+    })),
+  );
+}
 
 /** Turns the database's "name already used" error into a friendly one. */
 async function withUniqueName<T>(query: Promise<T>): Promise<T> {
@@ -30,16 +70,33 @@ async function withUniqueName<T>(query: Promise<T>): Promise<T> {
   }
 }
 
-export function folderRoutes(db: Db) {
+export function folderRoutes({ db, storage }: { db: Db; storage: Storage }) {
   const router = Router();
+  const one = async (row: typeof folders.$inferSelect) => {
+    const [folder] = await present(db, storage, row.userId, eq(folders.id, row.id));
+    if (!folder) throw notFound();
+    return folder;
+  };
 
   router.get("/", async (_req, res) => {
-    const rows = await db
-      .select()
-      .from(folders)
-      .where(eq(folders.userId, currentUser(res).id))
-      .orderBy(asc(folders.createdAt), asc(folders.id));
-    res.json({ folders: rows.map(toFolder) });
+    const userId = currentUser(res).id;
+    const unfiled = and(
+      eq(documents.userId, userId),
+      isNull(documents.folderId),
+      sql`${documents.status} <> 'pending_upload'`,
+    );
+    const starred = and(
+      eq(documents.userId, userId),
+      eq(documents.starred, true),
+      sql`${documents.status} <> 'pending_upload'`,
+    );
+    const [list, unfiledCount, starredCount] = await Promise.all([
+      present(db, storage, userId),
+      db.$count(documents, unfiled),
+      db.$count(documents, starred),
+    ]);
+    const body: FolderList = { folders: list, unfiledCount, starredCount };
+    res.json(body);
   });
 
   router.post("/", async (req, res) => {
@@ -54,7 +111,7 @@ export function folderRoutes(db: Db) {
         .values({ ...input, userId })
         .returning(),
     );
-    res.status(201).json(toFolder(row!));
+    res.status(201).json(await one(row!));
   });
 
   router.patch("/:id", async (req, res) => {
@@ -68,7 +125,7 @@ export function folderRoutes(db: Db) {
         .returning(),
     );
     if (!row) throw notFound();
-    res.json(toFolder(row));
+    res.json(await one(row));
   });
 
   router.delete("/:id", async (req, res) => {

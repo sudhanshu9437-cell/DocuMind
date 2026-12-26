@@ -9,10 +9,18 @@ export interface VerifiedAnswer {
   citations: { documentId: string; page: number | null; snippet: string }[];
 }
 
-export const NOT_FOUND: Record<Language, string> = {
+export const NOT_FOUND: Partial<Record<Language, string>> & { en: string } = {
   en: "I could not find this in your documents.",
   hi: "यह जानकारी आपके दस्तावेज़ों में नहीं मिली।",
   or: "ଏହି ତଥ୍ୟ ଆପଣଙ୍କ ଦଲିଲରେ ମିଳିଲା ନାହିଁ।",
+  bn: "এই তথ্য আপনার নথিতে পাওয়া যায়নি।",
+  gu: "આ માહિતી તમારા દસ્તાવેજોમાં મળી નથી.",
+  kn: "ಈ ಮಾಹಿತಿ ನಿಮ್ಮ ದಾಖಲೆಗಳಲ್ಲಿ ಸಿಗಲಿಲ್ಲ.",
+  ml: "ഈ വിവരം നിങ്ങളുടെ രേഖകളിൽ കണ്ടെത്താനായില്ല.",
+  pa: "ਇਹ ਜਾਣਕਾਰੀ ਤੁਹਾਡੇ ਦਸਤਾਵੇਜ਼ਾਂ ਵਿੱਚ ਨਹੀਂ ਮਿਲੀ।",
+  ta: "இந்தத் தகவல் உங்கள் ஆவணங்களில் கிடைக்கவில்லை.",
+  te: "ఈ సమాచారం మీ పత్రాలలో దొరకలేదు.",
+  ur: "یہ معلومات آپ کی دستاویزات میں نہیں ملی۔",
 };
 
 /**
@@ -25,7 +33,7 @@ export async function answerQuestion(
 ): Promise<VerifiedAnswer> {
   const notFound: VerifiedAnswer = {
     status: "not_found",
-    answer: NOT_FOUND[detectLanguage(question.question)],
+    answer: NOT_FOUND[detectLanguage(question.question)] ?? NOT_FOUND.en,
     confirmed: true,
     citations: [],
   };

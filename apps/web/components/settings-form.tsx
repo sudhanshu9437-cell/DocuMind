@@ -1,6 +1,6 @@
 "use client";
 
-import { LANGUAGE_KEYS, LANGUAGES, type Language } from "@documind/shared";
+import { LANGUAGES, OTHER_LANGUAGES, type Language } from "@documind/shared";
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { browserTimeZone } from "@/lib/auth-client";
@@ -47,9 +47,10 @@ export function SettingsForm() {
             value={language}
             onChange={(e) => setLanguage(e.target.value as Language)}
           >
-            {LANGUAGE_KEYS.map((key) => (
+            {(["en", "hi", ...OTHER_LANGUAGES] as const).map((key) => (
               <option key={key} value={key} lang={key}>
                 {LANGUAGES[key].name}
+                {key !== "en" && ` (${LANGUAGES[key].english})`}
               </option>
             ))}
           </select>

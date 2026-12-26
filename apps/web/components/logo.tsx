@@ -8,7 +8,7 @@ import Link from "next/link";
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 512 512" className={className}>
-      <rect width="512" height="512" rx="128" className="fill-primary" />
+      <rect width="512" height="512" rx="128" className="fill-brand" />
       <path
         fill="#fff"
         fillRule="evenodd"

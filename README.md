@@ -2,7 +2,7 @@
 
 Your family's paperwork, understood and remembered. See [DocuMind.md](DocuMind.md) for the brief and [docs/design.md](docs/design.md) for the database and API design.
 
-**Status:** version 1 is built and runs locally. Version 2 has started: explanations in English, Hindi and Odia. Still open: deployment, and an evaluation on real documents.
+**Status:** version 1 is built and runs locally. Version 2 has started: explanations in English and the 22 official languages of India. Still open: deployment, and an evaluation on real documents.
 
 ## What it does
 
@@ -11,12 +11,13 @@ Your family's paperwork, understood and remembered. See [DocuMind.md](DocuMind.m
 3. You confirm, change or reject each fact. A confirmed due date offers a reminder.
 4. Reminder emails arrive 30, 7 and 1 days before, at 09:00 in your time zone.
 5. Ask questions by typing or speaking, in all documents or just one. Answers come only from your
-   documents, with their source. Set a reminder from an answer, listen to it, copy it or share it.
+   documents, with the document attached. Ask for a PAN, Aadhaar or policy number and get it in full.
+   Edit a question, answer again, stop, rename chats, or set a reminder from an answer.
 
 6. Share a document with another person by username, or by email address if they have no account yet.
    The Shared page lists what you received and sent. The other person can read a document, download it
    or save their own copy. They cannot change yours.
-7. With Gemini on, read any document in simple English, Hindi or Odia, and ask in those languages.
+7. With Gemini on, read any document in simple English, Hindi or one of 21 other Indian languages, and ask in them.
 
 ## First-time setup
 
@@ -48,6 +49,9 @@ real-life layouts, get a key at https://aistudio.google.com/apikey and change th
 AI_PROVIDER=gemini
 AI_API_KEY=your-key
 ```
+
+`AI_MODEL` reads documents. `AI_FAST_MODEL` answers questions, and takes over when the other one is
+overloaded.
 
 Restart `pnpm dev`, then choose "Read again" on documents you added before. On Google's free tier
 your documents may be used to improve Google's products, so use it for test documents only.

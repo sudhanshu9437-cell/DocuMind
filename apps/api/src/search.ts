@@ -1,4 +1,4 @@
-import { keywords, type AiProvider, type Source } from "@documind/ai";
+import { AiUnavailableError, keywords, type AiProvider, type Source } from "@documind/ai";
 import { schema, type Db } from "@documind/db";
 import {
   DOCUMENT_TYPES,
@@ -7,11 +7,12 @@ import {
   type DocumentType,
   type ValueType,
 } from "@documind/shared";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 
 const { extractedFields, documents, folders } = schema;
 const MAX_FACTS = 40;
 const MAX_PASSAGES = 8;
+const MAX_DOCUMENTS = 25;
 
 /** A fact in words, such as "Due date: 15 Jan 2027". */
 export function factText(fact: { label: string; valueType: ValueType; normalizedValue: string }) {
@@ -32,8 +33,12 @@ export async function findSources(
 ): Promise<Source[]> {
   const search = `${input.context} ${input.question}`.trim();
   const passages = await findPassages(db, ai, input, search);
-  const facts = await findFacts(db, input, search, new Set(passages.map((p) => p.documentId)));
-  return [...facts, ...passages].map((source, i) => ({ ...source, id: `S${i + 1}` }));
+  const related = new Set(passages.map((p) => p.documentId));
+  const [facts, papers] = await Promise.all([
+    findFacts(db, input, search, related),
+    findDocuments(db, input, search, related),
+  ]);
+  return [...facts, ...passages, ...papers].map((source, i) => ({ ...source, id: `S${i + 1}` }));
 }
 
 type Unnumbered = Omit<Source, "id">;
@@ -94,6 +99,47 @@ async function findFacts(
     .map(({ source }) => source);
 }
 
+/** The papers themselves, for "Show me Maa's marksheet" and "What do I have for the car?". */
+async function findDocuments(
+  db: Db,
+  scope: Scope,
+  search: string,
+  related: Set<string>,
+): Promise<Unnumbered[]> {
+  const rows = await db
+    .select({ doc: documents, folderName: folders.name })
+    .from(documents)
+    .leftJoin(folders, eq(folders.id, documents.folderId))
+    .where(
+      and(
+        eq(documents.userId, scope.userId),
+        eq(documents.status, "ready"),
+        scope.documentId ? eq(documents.id, scope.documentId) : undefined,
+      ),
+    )
+    .orderBy(desc(documents.createdAt))
+    .limit(500);
+  const wanted = keywords(search);
+  return rows
+    .map(({ doc, folderName }) => {
+      const type = DOCUMENT_TYPES[doc.docType as DocumentType]?.label ?? "Document";
+      const source: Unnumbered = {
+        kind: "document",
+        documentId: doc.id,
+        documentTitle: folderName ? `${doc.title} (${folderName})` : doc.title,
+        page: null,
+        text: `${type}: ${doc.title}. ${folderName ? `In the folder ${folderName}` : "In no folder"}.`,
+        confirmed: true,
+      };
+      const have = new Set(keywords(source.text));
+      const score = wanted.filter((w) => have.has(w)).length + (related.has(doc.id) ? 0.5 : 0);
+      return { source, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, MAX_DOCUMENTS)
+    .map(({ source }) => source);
+}
+
 /** Combines word search and meaning search. A passage that both find comes first. */
 async function findPassages(
   db: Db,
@@ -101,7 +147,14 @@ async function findPassages(
   scope: Scope,
   search: string,
 ): Promise<Unnumbered[]> {
-  const [vector] = await ai.embed([search], "query");
+  // Without a vector the search still works by words, which is better than no answer.
+  const vector = await ai.embed([search], "query").then(
+    ([first]) => first ?? null,
+    (error: unknown) => {
+      if (error instanceof AiUnavailableError) return null;
+      throw error;
+    },
+  );
   // Any word may match. Only letters and digits are kept, so this is always a valid query.
   const words = (search.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).slice(0, 40);
   const anyWord = words.join(" | ");
@@ -125,9 +178,9 @@ async function findPassages(
         where ${inScope} and c.tsv @@ q.query
         order by rank limit 30
       ), nearest as (
-        select c.id, c.embedding <=> ${JSON.stringify(vector)}::vector as distance
+        select c.id, c.embedding <=> ${vector && JSON.stringify(vector)}::vector as distance
         from chunks c join documents d on d.id = c.document_id
-        where ${inScope} and c.embedding_model = ${ai.embeddingModel}
+        where ${inScope} and c.embedding_model = ${ai.embeddingModel} and ${vector !== null}
         order by distance limit 30
       ), by_meaning as (
         select id, row_number() over (order by distance) as rank from nearest

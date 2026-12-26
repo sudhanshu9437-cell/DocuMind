@@ -1,8 +1,10 @@
 import { Car, HeartPulse, Lock, PlugZap, ReceiptText, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { ExampleBill } from "@/components/example-bill";
+import { Intro } from "@/components/intro";
 import { Logo } from "@/components/logo";
 import { StartButton } from "@/components/start-button";
+import { ThemeToggle } from "@/components/theme";
 
 const STEPS = [
   {
@@ -30,9 +32,13 @@ const DOCUMENTS = [
 export default function LandingPage() {
   return (
     <div className="mx-auto max-w-6xl px-5">
+      <Intro />
       <header className="flex items-center justify-between py-4">
         <Logo />
-        <StartButton variant="outline" signedOutLabel="Log in" />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <StartButton variant="outline" signedOutLabel="Log in" />
+        </div>
       </header>
 
       <main>
@@ -78,12 +84,12 @@ export default function LandingPage() {
               ))}
             </ul>
           </div>
-          <div className="bg-primary text-primary-foreground folded-corner self-start rounded-2xl p-6 sm:p-8">
+          <div className="bg-panel text-panel-foreground folded-corner self-start rounded-2xl p-6 sm:p-8">
             <Lock aria-hidden className="size-7" />
             <h2 className="mt-3 text-2xl font-semibold">Private by default</h2>
             <p className="mt-2 max-w-[48ch]">
-              Only you can open your folders. ID numbers are shown as their last 4 digits. You can
-              download or delete everything at any time.
+              Only you can open your folders. ID numbers are stored encrypted. You can download or
+              delete everything at any time.
             </p>
             <Link href="/privacy" className="mt-3 inline-block py-2 font-medium underline">
               How we handle your data

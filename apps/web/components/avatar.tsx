@@ -13,7 +13,7 @@ export function Avatar({ me, className }: { me: Me; className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "bg-marigold text-foreground grid size-10 shrink-0 place-items-center rounded-full font-semibold",
+        "bg-marigold text-[oklch(0.25_0.035_168)] grid size-10 shrink-0 place-items-center rounded-full font-semibold",
         className,
       )}
     >

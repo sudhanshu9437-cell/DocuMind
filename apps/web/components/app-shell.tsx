@@ -7,10 +7,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, ApiRequestError, errorMessage } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { forgetLoaded } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./avatar";
 import { ErrorText } from "./form";
 import { Logo } from "./logo";
+import { ThemeToggle } from "./theme";
 import { Button } from "./ui/button";
 
 const NAV = [
@@ -54,6 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     });
   }, [router]);
   useEffect(load, [load]);
+  useEffect(() => forgetLoaded, []);
 
   async function signOut() {
     try {
@@ -88,10 +91,19 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
+  // The chat fills the screen exactly and only its messages scroll, so its text box never moves.
+  const fillsScreen = pathname === "/ask";
   return (
     <MeContext value={{ me, setMe, config, signOut }}>
-      <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
-        <div className="bg-card flex items-center justify-between border-b px-4 py-2 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:justify-start md:border-r md:border-b-0 md:p-4">
+      <div
+        className={cn(
+          "md:grid md:grid-cols-[15rem_minmax(0,1fr)]",
+          fillsScreen
+            ? "flex h-dvh flex-col overflow-hidden md:grid-rows-[minmax(0,1fr)]"
+            : "min-h-dvh",
+        )}
+      >
+        <div className="bg-card flex shrink-0 items-center justify-between border-b px-4 py-2 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:justify-start md:border-r md:border-b-0 md:p-4">
           <Logo href="/home" />
           <nav
             aria-label="Main"
@@ -126,22 +138,41 @@ export function AppShell({ children }: { children: ReactNode }) {
               );
             })}
           </nav>
-          <Link
-            href="/profile"
-            aria-label="Profile"
-            aria-current={pathname === "/profile" ? "page" : undefined}
-            className="focus-visible:ring-ring aria-[current]:md:bg-secondary md:hover:bg-muted flex items-center gap-3 rounded-full outline-none focus-visible:ring-3 md:rounded-xl md:p-2"
-          >
-            <Avatar me={me} />
-            <span className="hidden min-w-0 md:block">
-              <span className="block truncate font-medium">{me.name || "Your profile"}</span>
-              <span className="text-muted-foreground block truncate text-sm">@{me.username}</span>
-            </span>
-          </Link>
+          <div className="flex items-center gap-1 md:flex-row-reverse">
+            <ThemeToggle />
+            <Link
+              href="/profile"
+              aria-label="Profile"
+              aria-current={pathname === "/profile" ? "page" : undefined}
+              className="focus-visible:ring-ring aria-[current]:md:bg-secondary md:hover:bg-muted flex min-w-0 items-center gap-3 rounded-full outline-none focus-visible:ring-3 md:flex-1 md:rounded-xl md:p-2"
+            >
+              <Avatar me={me} />
+              <span className="hidden min-w-0 md:block">
+                <span className="block truncate font-medium">{me.name || "Your profile"}</span>
+                <span className="text-muted-foreground block truncate text-sm">@{me.username}</span>
+              </span>
+            </Link>
+          </div>
         </div>
-        <main className="mx-auto w-full max-w-5xl px-5 pt-6 pb-28 md:px-10 md:py-10">
+        <main
+          className={cn(
+            fillsScreen
+              ? "flex min-h-0 min-w-0 flex-1 flex-col pb-[calc(4.1rem+env(safe-area-inset-bottom))] md:pb-0"
+              : "mx-auto w-full max-w-5xl px-5 pt-6 pb-28 md:px-10 md:py-10",
+          )}
+        >
           <ErrorText>{error}</ErrorText>
-          {children}
+          {/* The key makes the parts of a page arrive again each time another page is opened. */}
+          <div
+            key={pathname}
+            className={
+              fillsScreen
+                ? "animate-in fade-in min-h-0 flex-1 duration-300"
+                : cn("arrive-list", pathname === "/home" && "arrive-gently")
+            }
+          >
+            {children}
+          </div>
         </main>
       </div>
     </MeContext>

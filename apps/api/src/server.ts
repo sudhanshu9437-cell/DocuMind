@@ -1,6 +1,6 @@
 import { createAiProvider } from "@documind/ai";
 import { env, testInboxUrl } from "@documind/config";
-import { createDb } from "@documind/db";
+import { createDb, createVault } from "@documind/db";
 import { createEmailProvider } from "@documind/email";
 import { documentJobOptions, QUEUES, safeError, type DocumentJob } from "@documind/shared";
 import { createStorage, storageOptions } from "@documind/storage";
@@ -52,6 +52,7 @@ const app = createApp({
   auth,
   storage,
   ai,
+  vault: createVault(env.AUTH_SECRET),
   limits: createLimits(redis),
   enqueue: async (job) => {
     await queue.add("read", job, documentJobOptions(job));

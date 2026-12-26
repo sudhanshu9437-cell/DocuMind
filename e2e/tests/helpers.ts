@@ -58,3 +58,6 @@ export async function shot(page: Page, name: string, fullPage = false) {
     await page.screenshot({ path: `test-results/${name}.png`, fullPage });
   }
 }
+
+/** The messages of the open chat. The list of earlier chats repeats some of their text. */
+export const conversation = (page: Page) => page.getByRole("list", { name: "Conversation" });

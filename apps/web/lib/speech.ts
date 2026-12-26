@@ -1,8 +1,6 @@
 import type { Language } from "@documind/shared";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-const LOCALES: Record<Language, string> = { en: "en-IN", hi: "hi-IN", or: "or-IN" };
-
 /** The part of the browser's speech recognition that we use. TypeScript does not know it yet. */
 interface Recognition {
   lang: string;
@@ -35,7 +33,7 @@ export function useDictation(language: Language, onText: (text: string) => void)
     const Recognition = recognitionClass();
     if (!Recognition) return;
     const recognition = new Recognition();
-    recognition.lang = LOCALES[language];
+    recognition.lang = `${language}-IN`;
     recognition.onresult = ({ results }) =>
       onText(
         Array.from(results)
@@ -79,7 +77,7 @@ export function useReadAloud(text: string, language: Language) {
   const find = () =>
     synth()
       ?.getVoices()
-      .find((v) => v.localService && v.lang.toLowerCase().startsWith(language));
+      .find((v) => v.localService && v.lang.toLowerCase().split(/[-_]/)[0] === language);
   const supported = useSyncExternalStore(
     subscribeVoices,
     () => Boolean(find()),

@@ -3,6 +3,7 @@ import { languageSchema } from "./languages.ts";
 
 export * from "./dates.ts";
 export * from "./documents.ts";
+export * from "./id-numbers.ts";
 export * from "./languages.ts";
 export * from "./mask.ts";
 export * from "./reminders.ts";
@@ -129,9 +130,20 @@ export const folderSchema = z.object({
   name: z.string(),
   kind: folderKindSchema,
   createdAt: z.iso.datetime(),
+  documentCount: z.number().int(),
+  /** The first pages of the newest documents, at most three. */
+  thumbnails: z.array(z.string()),
+  /** The next date to remember, or one that has passed and is not done. */
+  nextDue: z.object({ title: z.string(), dueOn: z.string() }).nullable(),
 });
 export type Folder = z.infer<typeof folderSchema>;
-export const folderListSchema = z.object({ folders: z.array(folderSchema) });
+export const folderListSchema = z.object({
+  folders: z.array(folderSchema),
+  /** Documents that are in no folder. */
+  unfiledCount: z.number().int(),
+  starredCount: z.number().int(),
+});
+export type FolderList = z.infer<typeof folderListSchema>;
 
 /** The runId is also the job id, so the same request cannot be queued twice. */
 export const documentJobOptions = (job: DocumentJob) => ({

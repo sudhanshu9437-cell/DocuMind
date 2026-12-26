@@ -5,6 +5,7 @@ import postgres from "postgres";
 import * as schema from "./schema.ts";
 
 export { schema };
+export { createVault, type Vault } from "./vault.ts";
 
 export function createDb(url: string, options: { max?: number } = {}) {
   const client = postgres(url, { max: options.max ?? 10, connect_timeout: 5, onnotice: () => {} });

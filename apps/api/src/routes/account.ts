@@ -1,4 +1,4 @@
-import { schema, type Db } from "@documind/db";
+import { schema, type Db, type Vault } from "@documind/db";
 import { MIME_EXTENSIONS, type FileMime } from "@documind/shared";
 import { userPrefix, type Storage } from "@documind/storage";
 import { ZipArchive } from "archiver";
@@ -10,14 +10,15 @@ import { currentUser } from "../session.ts";
 
 const { users, folders, documents, documentPages, extractedFields, reminders } = schema;
 const { documentExplanations, documentShares } = schema;
-const { chatThreads, chatMessages, auditEvents, fileDeletions, verifications } = schema;
+const { chatThreads, chatMessages, auditEvents, fileDeletions, verifications, idNumbers } = schema;
 
 export function accountRoutes(deps: {
   db: Db;
   storage: Storage;
+  vault: Vault;
   onError: (error: unknown) => void;
 }) {
-  const { db, storage, onError } = deps;
+  const { db, storage, vault, onError } = deps;
   const router = Router();
 
   /** Everything we hold about the user as one ZIP: data as JSON, plus the original files. */
@@ -29,6 +30,9 @@ export function accountRoutes(deps: {
       documents: await db.select().from(documents).where(eq(documents.userId, id)),
       pages: await db.select().from(documentPages).where(eq(documentPages.userId, id)),
       facts: await db.select().from(extractedFields).where(eq(extractedFields.userId, id)),
+      idNumbers: (await db.select().from(idNumbers).where(eq(idNumbers.userId, id))).map(
+        ({ sealed, ...row }) => ({ ...row, number: vault.open(sealed, row) }),
+      ),
       explanations: await db
         .select()
         .from(documentExplanations)

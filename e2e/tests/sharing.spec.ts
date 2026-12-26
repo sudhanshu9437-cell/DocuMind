@@ -25,6 +25,7 @@ test("a document is shared, read, downloaded, saved and no longer shared", async
     mimeType: "application/pdf",
     buffer: Buffer.from(await samplePdf(SAMPLES[0]!.lines)),
   });
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("link", { name: "Open", exact: true }).click();
   await page.getByRole("button", { name: "Share", exact: true }).click({ timeout: 45_000 });
 

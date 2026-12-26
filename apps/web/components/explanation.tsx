@@ -1,7 +1,7 @@
 "use client";
 
-import { LANGUAGE_KEYS, LANGUAGES, type Language } from "@documind/shared";
-import { BookOpenText, Eye } from "lucide-react";
+import { LANGUAGES, OTHER_LANGUAGES, textDirection, type Language } from "@documind/shared";
+import { BookOpenText, ChevronDown, Eye } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAction } from "@/lib/use-action";
@@ -12,6 +12,15 @@ import { ErrorText } from "./form";
 import { Loading } from "./loading";
 import type { Place } from "./page-view";
 import { Button } from "./ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
+
+const chosen = "border-primary bg-secondary";
 
 interface Props {
   documentId: string;
@@ -22,31 +31,54 @@ interface Props {
 export function ExplanationSection(props: Props) {
   const { me } = useMe();
   const [language, setLanguage] = useState<Language>(me.language);
+  const isOther = OTHER_LANGUAGES.includes(language);
   return (
     <section>
       <h2 className="text-2xl font-semibold">In simple words</h2>
-      <fieldset className="mt-3 flex flex-wrap gap-2">
-        <legend className="sr-only">Language</legend>
-        {LANGUAGE_KEYS.map((key) => (
-          <label
+      <div role="group" aria-label="Language" className="mt-3 flex flex-wrap gap-2">
+        {(["en", "hi"] as const).map((key) => (
+          <Button
             key={key}
+            variant="outline"
             lang={key}
-            className={cn(
-              "has-focus-visible:ring-ring/50 inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 font-medium has-focus-visible:ring-3",
-              key === language ? "border-primary bg-secondary" : "bg-card",
-            )}
+            aria-pressed={key === language}
+            className={cn("px-4", key === language ? chosen : "bg-card")}
+            onClick={() => setLanguage(key)}
           >
-            <input
-              type="radio"
-              name="explanation-language"
-              className="sr-only"
-              checked={key === language}
-              onChange={() => setLanguage(key)}
-            />
             {LANGUAGES[key].name}
-          </label>
+          </Button>
         ))}
-      </fieldset>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className={cn("px-4", isOther ? chosen : "bg-card")}>
+              {isOther ? (
+                <>
+                  <span lang={language}>{LANGUAGES[language].name}</span>
+                  <span className="sr-only">, other languages</span>
+                </>
+              ) : (
+                "Other languages"
+              )}
+              <ChevronDown aria-hidden className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-h-80 w-64">
+            <DropdownMenuRadioGroup
+              value={language}
+              onValueChange={(value) => setLanguage(value as Language)}
+            >
+              {OTHER_LANGUAGES.map((key) => (
+                <DropdownMenuRadioItem key={key} value={key} className="min-h-11 text-base">
+                  <span className="flex-1">{LANGUAGES[key].english}</span>
+                  <span lang={key} className="text-muted-foreground">
+                    {LANGUAGES[key].name}
+                  </span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       <InLanguage key={language} language={language} {...props} />
     </section>
   );
@@ -59,6 +91,7 @@ function InLanguage({ documentId, language, onShowSource }: Props & { language: 
   const write = useAction();
   if (!data) return <Loading error={error} onRetry={() => void reload()} />;
   const { explanation } = data;
+  const written = { lang: language, dir: textDirection(language) };
 
   if (!explanation) {
     return (
@@ -83,16 +116,16 @@ function InLanguage({ documentId, language, onShowSource }: Props & { language: 
   }
   return (
     <div className="bg-card mt-3 rounded-xl border p-4 sm:p-5">
-      <p lang={language} className="text-lg">
+      <p {...written} className="text-lg">
         {explanation.overview}
       </p>
       <ul className="mt-4 divide-y">
         {explanation.points.map((point, i) => (
           <li key={i} className="py-3">
-            <h3 lang={language} className="text-lg font-semibold">
+            <h3 {...written} className="text-lg font-semibold">
               {point.heading}
             </h3>
-            <p lang={language}>{point.text}</p>
+            <p {...written}>{point.text}</p>
             {point.page && (
               <Button
                 variant="ghost"

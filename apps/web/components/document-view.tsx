@@ -35,6 +35,7 @@ import { Loading } from "./loading";
 import { isWide, PageDialog, PageViewer, type Place } from "./page-view";
 import { ReminderItem } from "./reminders";
 import { ShareDialog } from "./share-dialog";
+import { StarButton } from "./star-button";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
 import {
@@ -46,7 +47,14 @@ import {
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 
-export function DocumentView({ id, page }: { id: string; page?: number }) {
+interface Opened {
+  /** The page to show first. */
+  page?: number;
+  /** Opened from an answer, so the way back leads to the chat. */
+  fromChat?: boolean;
+}
+
+export function DocumentView({ id, ...opened }: { id: string } & Opened) {
   const { data, error, reload } = useLoad(
     async () => {
       const [document, folders] = await Promise.all([api.document(id), api.folders()]);
@@ -55,15 +63,12 @@ export function DocumentView({ id, page }: { id: string; page?: number }) {
     (loaded) => isWorking(loaded.document),
   );
   if (!data) return <Loading error={error} onRetry={() => void reload()} />;
-  return <Loaded {...data} page={page} reload={reload} />;
+  return <Loaded {...data} {...opened} reload={reload} />;
 }
 
-function Loaded(props: {
-  document: DocumentDetail;
-  folders: Folder[];
-  page?: number;
-  reload: () => Promise<void>;
-}) {
+function Loaded(
+  props: { document: DocumentDetail; folders: Folder[]; reload: () => Promise<void> } & Opened,
+) {
   const { document, folders, reload } = props;
   const { config } = useMe();
   const router = useRouter();
@@ -110,10 +115,11 @@ function Loaded(props: {
   return (
     <>
       <Link
-        href={folder ? `/folders/${folder.id}` : "/folders/none"}
+        href={props.fromChat ? "/ask" : folder ? `/folders/${folder.id}` : "/folders/none"}
         className="inline-flex min-h-11 items-center gap-1 font-medium"
       >
-        <ChevronLeft aria-hidden className="size-5" /> {folder?.name ?? "Documents"}
+        <ChevronLeft aria-hidden className="size-5" />{" "}
+        {props.fromChat ? "Back to chat" : (folder?.name ?? "Documents")}
       </Link>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -124,30 +130,33 @@ function Loaded(props: {
             </p>
           )}
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" aria-label="Document options">
-              <MoreVertical aria-hidden className="size-5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-52">
-            <DropdownMenuItem className="min-h-11 text-base" onSelect={() => setDialog("edit")}>
-              Name, folder and type
-            </DropdownMenuItem>
-            {!working && (
-              <DropdownMenuItem className="min-h-11 text-base" onSelect={readAgain}>
-                Read again
+        <div className="flex shrink-0 gap-2">
+          <StarButton document={document} variant="outline" onChanged={reload} />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label="Document options">
+                <MoreVertical aria-hidden className="size-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-52">
+              <DropdownMenuItem className="min-h-11 text-base" onSelect={() => setDialog("edit")}>
+                Name, folder and type
               </DropdownMenuItem>
-            )}
-            <DropdownMenuItem
-              className="min-h-11 text-base"
-              variant="destructive"
-              onSelect={() => setDialog("delete")}
-            >
-              Delete document
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              {!working && (
+                <DropdownMenuItem className="min-h-11 text-base" onSelect={readAgain}>
+                  Read again
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem
+                className="min-h-11 text-base"
+                variant="destructive"
+                onSelect={() => setDialog("delete")}
+              >
+                Delete document
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
       {working && (

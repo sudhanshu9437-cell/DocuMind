@@ -1,21 +1,28 @@
 import { DOCUMENT_TYPES, type Document } from "@documind/shared";
 import { CircleAlert, FileText } from "lucide-react";
 import Link from "next/link";
+import { StarButton } from "./star-button";
 
 export const isWorking = (document: Pick<Document, "status">) =>
   document.status === "uploaded" || document.status === "processing";
 
-export function DocumentCard({ document }: { document: Document }) {
+export function DocumentCard(props: { document: Document; onStarred: () => Promise<void> }) {
+  const { document } = props;
   const { title, docType, thumbnailUrl, status, toReview } = document;
   return (
-    <li>
+    <li className="relative">
       <Link
         href={`/documents/${document.id}`}
-        className="surface lift focus-visible:ring-ring flex h-full gap-4 p-3 outline-none focus-visible:ring-3"
+        className="surface lift focus-visible:ring-ring flex h-full gap-4 p-3 pr-13 outline-none focus-visible:ring-3"
       >
         <span className="bg-muted relative grid h-24 w-18 shrink-0 place-items-center overflow-hidden rounded-lg border">
           {thumbnailUrl ? (
-            <img src={thumbnailUrl} alt="" className="size-full object-cover object-top" />
+            <img
+              decoding="async"
+              src={thumbnailUrl}
+              alt=""
+              className="size-full object-cover object-top"
+            />
           ) : (
             <FileText aria-hidden className="text-muted-foreground size-7" />
           )}
@@ -46,9 +53,13 @@ export function DocumentCard({ document }: { document: Document }) {
           )}
         </span>
       </Link>
+      <StarButton
+        document={document}
+        className="absolute top-1.5 right-1.5"
+        onChanged={props.onStarred}
+      />
     </li>
   );
 }
 
-export const documentGrid =
-  "mt-4 grid grid-cols-1 gap-4 *:animate-in *:fade-in *:slide-in-from-bottom-2 *:duration-300 sm:grid-cols-2 xl:grid-cols-3";
+export const documentGrid = "arrive-list mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3";

@@ -5,10 +5,12 @@ import { Button } from "./ui/button";
 export function Loading({ error, onRetry }: { error?: string; onRetry: () => void }) {
   if (!error) {
     return (
-      <div role="status" className="mt-6 space-y-4">
+      <div role="status" className="mt-6">
         <span className="sr-only">Loading…</span>
-        <div className="bg-muted h-24 animate-pulse rounded-2xl" />
-        <div className="bg-muted h-24 animate-pulse rounded-2xl" />
+        <div className="arrive-late space-y-4">
+          <div className="bg-muted h-24 animate-pulse rounded-2xl" />
+          <div className="bg-muted h-24 animate-pulse rounded-2xl" />
+        </div>
       </div>
     );
   }
