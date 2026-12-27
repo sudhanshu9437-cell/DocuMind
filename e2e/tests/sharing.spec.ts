@@ -27,7 +27,9 @@ test("a document is shared, read, downloaded, saved and no longer shared", async
   });
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("link", { name: "Open", exact: true }).click();
-  await page.getByRole("button", { name: "Share", exact: true }).click({ timeout: 45_000 });
+  const openShare = page.getByRole("button", { name: "Share", exact: true });
+  await expect(openShare).toBeVisible({ timeout: 45_000 });
+  const documentUrl = page.url();
 
   // The other person only gives their username.
   await logIn(guest, other);
@@ -35,20 +37,38 @@ test("a document is shared, read, downloaded, saved and no longer shared", async
   await guest.getByLabel("Username").fill(username);
   await guest.getByRole("button", { name: "Save" }).click();
   await expect(guest.getByText("Saved.")).toBeVisible();
-  await page.getByLabel("Their username").fill("nobody_here");
+
+  // The owner finds them and adds them, so they can be chosen as a friend.
+  await page.getByRole("link", { name: "Shared", exact: true }).click();
+  await page.getByRole("searchbox").fill(`@${username}`);
+  await page.getByRole("button", { name: `Add @${username} as a friend` }).click();
+  await expect(page.getByRole("region", { name: "People" }).getByText("Friend")).toBeVisible();
+  await page.goto(documentUrl);
+  await openShare.click();
+  await page.getByLabel("Or enter a username").fill("nobody_here");
   await page.getByRole("dialog").getByRole("button", { name: "Share", exact: true }).click();
   await expect(page.getByText("Nobody has this username.")).toBeVisible();
-  await page.getByLabel("Their username").fill(`@${username}`);
-  await page.getByRole("dialog").getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: `Share with @${username}` }).click();
   await expect(page.getByRole("status").filter({ hasText: "Shared with" })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Share with @${username}` })).toHaveCount(0);
   await shot(page, "50-share");
 
-  await guest.getByRole("link", { name: "Shared", exact: true }).click();
+  // The badge stays while the document is unopened, also after looking at the list.
+  await guest.getByRole("link", { name: "Home" }).click();
+  const badge = guest.getByRole("link", { name: /^Shared.*1 new$/ });
+  await expect(badge).toBeVisible();
+  await badge.click();
+  await expect(guest.getByText("New", { exact: true })).toBeVisible();
   await expect(guest.getByRole("tab", { name: "Received (1)" })).toBeVisible();
   await guest.waitForTimeout(500); // the cards fade in
   await shot(guest, "51-received", true);
+  await guest.setViewportSize({ width: 360, height: 800 });
+  await shot(guest, "51-received-phone", true);
+  await guest.setViewportSize({ width: 1280, height: 860 });
   await guest.getByRole("link", { name: /From / }).click();
   await expect(guest.getByText("Shared by")).toBeVisible();
+  await expect(guest.getByRole("link", { name: "Shared", exact: true }).first()).toBeVisible();
+  await expect(badge).toHaveCount(0);
   await guest.getByRole("button", { name: "Show source" }).first().click();
   await expect(guest.getByTestId("highlight").first()).toBeVisible();
   await guest.waitForTimeout(1000); // the marker animation
@@ -78,6 +98,8 @@ test("a document is shared, read, downloaded, saved and no longer shared", async
   });
   await guest.getByRole("link", { name: "Shared", exact: true }).click();
   await expect(guest.getByRole("tab", { name: "Received (0)" })).toBeVisible();
+  await guest.waitForTimeout(500);
+  await shot(guest, "55-received-empty-phone", true);
 
   await context.close();
   expect(problems).toEqual([]);

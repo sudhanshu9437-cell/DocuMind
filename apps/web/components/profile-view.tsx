@@ -7,8 +7,10 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { useAction } from "@/lib/use-action";
 import { useLoad } from "@/lib/use-load";
+import { cn } from "@/lib/utils";
 import { useMe } from "./app-shell";
 import { Avatar } from "./avatar";
+import { ConfirmDelete } from "./confirm-delete";
 import { ErrorText } from "./form";
 import { Loading } from "./loading";
 import { PasswordDialog } from "./password-dialog";
@@ -19,6 +21,7 @@ import { Label } from "./ui/label";
 export function ProfileView() {
   const { me, signOut } = useMe();
   const { data, error, reload } = useLoad(api.profile, undefined, "profile");
+  const [signingOut, setSigningOut] = useState(false);
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -38,7 +41,8 @@ export function ProfileView() {
         <Loading error={error} onRetry={() => void reload()} />
       ) : (
         <>
-          <dl className="grid grid-cols-3 gap-3">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Stat label="Friends" value={data.friends} href="/friends" />
             <Stat label="Documents" value={data.documents} />
             <Stat label="Folders" value={data.folders} />
             <Stat label="Reminders" value={data.reminders} />
@@ -59,9 +63,24 @@ export function ProfileView() {
         </Link>
       </section>
 
-      <Button variant="outline" size="lg" className="w-full sm:w-auto" onClick={signOut}>
+      <Button
+        variant="outline"
+        size="lg"
+        className="w-full sm:w-auto"
+        onClick={() => setSigningOut(true)}
+      >
         <LogOut aria-hidden className="size-5" /> Sign out
       </Button>
+      <ConfirmDelete
+        open={signingOut}
+        onOpenChange={setSigningOut}
+        title="Sign out?"
+        description="Your documents stay safe. You will need to log in again to see them on this device."
+        confirmLabel="Sign out"
+        busyLabel="Signing out…"
+        cancelLabel="Stay signed in"
+        onConfirm={signOut}
+      />
     </div>
   );
 }
@@ -71,10 +90,22 @@ const month = ({ memberSince }: Profile) =>
     new Date(memberSince),
   );
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ label, value, href }: { label: string; value: number; href?: string }) {
   return (
-    <div className="surface flex flex-col-reverse p-4 sm:p-5">
-      <dt className="text-muted-foreground text-sm sm:text-base">{label}</dt>
+    <div className={cn("surface relative flex flex-col-reverse p-4", href && "lift")}>
+      <dt className={href ? "text-primary font-medium" : "text-muted-foreground"}>
+        {href ? (
+          // The link covers the whole tile.
+          <Link
+            href={href}
+            className="after:focus-visible:ring-ring flex items-center justify-between outline-none after:absolute after:inset-0 after:rounded-2xl after:focus-visible:ring-3"
+          >
+            {label} <ChevronRight aria-hidden className="size-5" />
+          </Link>
+        ) : (
+          label
+        )}
+      </dt>
       <dd className="text-3xl font-semibold tabular-nums">{value}</dd>
     </div>
   );

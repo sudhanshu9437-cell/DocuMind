@@ -4,13 +4,14 @@ import {
   MIME_EXTENSIONS,
   shareDocumentSchema,
   type FileMime,
+  type Me,
   type SentShare,
   type Share,
   type SharedDocument,
   type SharedDocumentDetail,
 } from "@documind/shared";
 import { documentPrefix, pageKey, thumbKey } from "@documind/storage";
-import { and, asc, desc, eq, ne, or, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne, or, type SQL } from "drizzle-orm";
 import { Router, type Response } from "express";
 import { randomUUID } from "node:crypto";
 import { HttpError, notFound } from "../errors.ts";
@@ -26,6 +27,13 @@ const toShare = (row: typeof documentShares.$inferSelect, username: string | nul
   to: { username, email: row.recipientEmail },
   createdAt: row.createdAt.toISOString(),
 });
+
+/** Everything others shared with this person. */
+export const receivedBy = (user: Pick<Me, "id" | "email">) =>
+  or(
+    eq(documentShares.recipientId, user.id),
+    eq(documentShares.recipientEmail, user.email.toLowerCase()),
+  );
 
 /** For the owner: who can see a document. Mounted under /documents. */
 export function documentShareRoutes({ db, limits }: DocumentDeps) {
@@ -121,10 +129,7 @@ export function sharedRoutes(deps: DocumentDeps) {
   /** Every query below goes through this, so a share only ever works for its own person. */
   const mine = (res: Response, id?: unknown) =>
     and(
-      or(
-        eq(documentShares.recipientId, currentUser(res).id),
-        eq(documentShares.recipientEmail, currentUser(res).email.toLowerCase()),
-      ),
+      receivedBy(currentUser(res)),
       id === undefined ? undefined : eq(documentShares.id, parseId(id)),
     );
 
@@ -160,6 +165,7 @@ export function sharedRoutes(deps: DocumentDeps) {
     thumbnailUrl: await thumbnail(doc),
     sharedBy: owner,
     savedDocumentId: share.savedDocumentId,
+    seen: share.seenAt !== null,
     sharedAt: share.createdAt.toISOString(),
   });
 
@@ -191,6 +197,12 @@ export function sharedRoutes(deps: DocumentDeps) {
 
   router.get("/:id", async (req, res) => {
     const row = await find(res, req.params.id);
+    if (!row.share.seenAt) {
+      await db
+        .update(documentShares)
+        .set({ seenAt: new Date() })
+        .where(and(eq(documentShares.id, row.share.id), isNull(documentShares.seenAt)));
+    }
     const fields = await db
       .select()
       .from(extractedFields)

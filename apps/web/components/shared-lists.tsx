@@ -1,17 +1,19 @@
 "use client";
 
 import type { SentShare } from "@documind/shared";
-import { Copy, FileText, UserRound } from "lucide-react";
+import { FileText, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { Tabs } from "radix-ui";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { useAction } from "@/lib/use-action";
 import { useLoad } from "@/lib/use-load";
+import { cn } from "@/lib/utils";
 import { useMe } from "./app-shell";
 import { documentGrid } from "./document-card";
 import { ErrorText } from "./form";
 import { Loading } from "./loading";
+import { FindPeople } from "./people";
 import { recipientName } from "./share-dialog";
 import { senderName } from "./shared-view";
 import { Button } from "./ui/button";
@@ -27,86 +29,73 @@ export function SharedLists() {
     "shared",
   );
 
+  // Something arrived or was opened elsewhere while this page is open.
+  const { newDocuments } = useMe().notices;
+  const known = useRef(newDocuments);
+  useEffect(() => {
+    if (known.current === newDocuments) return;
+    known.current = newDocuments;
+    void reload();
+  }, [newDocuments, reload]);
+
   return (
     <>
-      <h1 className="text-3xl font-semibold">Shared documents</h1>
-      <MyUsername />
-      {!data ? (
-        <Loading error={error} onRetry={() => void reload()} />
-      ) : (
-        <Tabs.Root defaultValue="received" className="mt-6">
-          <Tabs.List
-            aria-label="Shared documents"
-            className="bg-muted grid max-w-md grid-cols-2 gap-1 rounded-xl p-1"
-          >
-            <Tab value="received">Received ({data.received.length})</Tab>
-            <Tab value="sent">Sent ({data.sent.length})</Tab>
-          </Tabs.List>
-          <Tabs.Content value="received" className="outline-none">
-            {data.received.length === 0 && (
-              <Empty>Nothing yet. Give your username to someone who wants to share with you.</Empty>
-            )}
-            <ul className={documentGrid}>
-              {data.received.map((d) => (
-                <li key={d.id}>
-                  <Card
-                    href={`/shared/${d.id}`}
-                    title={d.title}
-                    thumbnailUrl={d.thumbnailUrl}
-                    person={`From ${senderName(d)}`}
-                    date={d.sharedAt}
-                  />
-                </li>
-              ))}
-            </ul>
-          </Tabs.Content>
-          <Tabs.Content value="sent" className="outline-none">
-            {data.sent.length === 0 && (
-              <Empty>Nothing yet. Open one of your documents and choose “Share”.</Empty>
-            )}
-            <ul className={documentGrid}>
-              {data.sent.map((share) => (
-                <Sent key={share.id} share={share} onStopped={reload} />
-              ))}
-            </ul>
-          </Tabs.Content>
-        </Tabs.Root>
-      )}
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="text-3xl font-semibold">Shared</h1>
+        <Button asChild variant="outline">
+          <Link href="/friends?from=shared">
+            <UsersRound aria-hidden className="text-primary size-5" /> My friends
+          </Link>
+        </Button>
+      </header>
+      <FindPeople>
+        {!data ? (
+          <Loading error={error} onRetry={() => void reload()} />
+        ) : (
+          <Tabs.Root defaultValue="received" className="mt-6">
+            <Tabs.List
+              aria-label="Shared documents"
+              className="bg-muted grid max-w-md grid-cols-2 gap-1 rounded-xl p-1"
+            >
+              <Tab value="received">Received ({data.received.length})</Tab>
+              <Tab value="sent">Sent ({data.sent.length})</Tab>
+            </Tabs.List>
+            <Tabs.Content value="received" className="outline-none">
+              {data.received.length === 0 && (
+                <Empty>
+                  Nothing yet. Documents that others share with you appear here. Search above to
+                  find the people you know.
+                </Empty>
+              )}
+              <ul className={documentGrid}>
+                {data.received.map((d) => (
+                  <li key={d.id}>
+                    <Card
+                      href={`/shared/${d.id}`}
+                      title={d.title}
+                      thumbnailUrl={d.thumbnailUrl}
+                      person={`From ${senderName(d)}`}
+                      date={d.sharedAt}
+                      isNew={!d.seen}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Tabs.Content>
+            <Tabs.Content value="sent" className="outline-none">
+              {data.sent.length === 0 && (
+                <Empty>Nothing yet. Open one of your documents and choose “Share”.</Empty>
+              )}
+              <ul className={documentGrid}>
+                {data.sent.map((share) => (
+                  <Sent key={share.id} share={share} onStopped={reload} />
+                ))}
+              </ul>
+            </Tabs.Content>
+          </Tabs.Root>
+        )}
+      </FindPeople>
     </>
-  );
-}
-
-function MyUsername() {
-  const { me } = useMe();
-  const [note, setNote] = useState<string>();
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(`@${me.username}`);
-      setNote("Copied.");
-    } catch {
-      setNote("Could not copy. Select the text instead.");
-    }
-  }
-  return (
-    <section className="surface mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5">
-      <div className="min-w-0 flex-1">
-        <h2 className="text-muted-foreground">Your username</h2>
-        <p className="text-xl font-semibold break-all">@{me.username}</p>
-      </div>
-      <div className="flex gap-2">
-        <Button variant="secondary" onClick={copy}>
-          <Copy aria-hidden className="size-5" /> Copy
-        </Button>
-        <Button asChild variant="ghost">
-          <Link href="/profile">Change</Link>
-        </Button>
-      </div>
-      {note && (
-        <p role="status" className="w-full">
-          {note}
-        </p>
-      )}
-    </section>
   );
 }
 
@@ -120,7 +109,7 @@ const Tab = ({ value, children }: { value: string; children: ReactNode }) => (
 );
 
 const Empty = ({ children }: { children: ReactNode }) => (
-  <p className="text-muted-foreground mt-6 text-lg">{children}</p>
+  <p className="surface text-muted-foreground mt-4 p-5 text-lg">{children}</p>
 );
 
 function Card(props: {
@@ -129,11 +118,15 @@ function Card(props: {
   thumbnailUrl: string | null;
   person: string;
   date: string;
+  isNew?: boolean;
 }) {
   return (
     <Link
       href={props.href}
-      className="surface lift focus-visible:ring-ring flex h-full gap-4 p-3 outline-none focus-visible:ring-3"
+      className={cn(
+        "surface lift focus-visible:ring-ring relative flex h-full gap-4 p-3 outline-none focus-visible:ring-3",
+        props.isNew && "border-marigold",
+      )}
     >
       <span className="bg-muted grid h-24 w-18 shrink-0 place-items-center overflow-hidden rounded-lg border">
         {props.thumbnailUrl ? (
@@ -155,7 +148,12 @@ function Card(props: {
           <UserRound aria-hidden className="text-primary size-4 shrink-0" />
           <span className="truncate">{props.person}</span>
         </span>
-        <span className="text-muted-foreground block text-sm">
+        <span className="text-muted-foreground flex items-center gap-2 text-sm">
+          {props.isNew && (
+            <span className="bg-marigold rounded-full px-2 font-semibold text-[oklch(0.25_0.035_168)]">
+              New
+            </span>
+          )}
           {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(props.date))}
         </span>
       </span>

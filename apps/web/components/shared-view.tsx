@@ -4,10 +4,11 @@ import { DOCUMENT_TYPES, type SharedDocument, type SharedDocumentDetail } from "
 import { Check, ChevronLeft, Eye, FolderPlus, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useAction } from "@/lib/use-action";
-import { useLoad } from "@/lib/use-load";
+import { changeLoaded, useLoad } from "@/lib/use-load";
+import { useMe } from "./app-shell";
 import { ConfirmDelete } from "./confirm-delete";
 import { shownValue } from "./fact";
 import { DownloadButton, OpenOriginal } from "./file-button";
@@ -21,7 +22,18 @@ export const senderName = ({ sharedBy }: SharedDocument) =>
 
 /** Someone else's document: it can be read, downloaded and saved, but not changed. */
 export function SharedView({ id }: { id: string }) {
+  const { refreshNotices } = useMe();
   const { data, error, reload } = useLoad(() => api.sharedDocument(id));
+  // Opening it is what makes it seen, so its badge goes away now.
+  const opened = data !== undefined;
+  useEffect(() => {
+    if (!opened) return;
+    changeLoaded<{ received: SharedDocument[] }>("shared", (lists) => ({
+      ...lists,
+      received: lists.received.map((d) => (d.id === id ? { ...d, seen: true } : d)),
+    }));
+    void refreshNotices();
+  }, [opened, id, refreshNotices]);
   if (!data) {
     return (
       <>

@@ -9,7 +9,7 @@ import { HttpError } from "../errors.ts";
 import { currentUser } from "../session.ts";
 
 const { users, folders, documents, documentPages, extractedFields, reminders } = schema;
-const { documentExplanations, documentShares } = schema;
+const { documentExplanations, documentShares, friendships } = schema;
 const { chatThreads, chatMessages, auditEvents, fileDeletions, verifications, idNumbers } = schema;
 
 export function accountRoutes(deps: {
@@ -38,6 +38,15 @@ export function accountRoutes(deps: {
         .from(documentExplanations)
         .where(eq(documentExplanations.userId, id)),
       shares: await db.select().from(documentShares).where(eq(documentShares.userId, id)),
+      friends: await db
+        .select({
+          name: users.name,
+          username: users.username,
+          addedAt: friendships.createdAt,
+        })
+        .from(friendships)
+        .innerJoin(users, eq(users.id, friendships.friendId))
+        .where(eq(friendships.userId, id)),
       reminders: await db.select().from(reminders).where(eq(reminders.userId, id)),
       chats: await db.select().from(chatThreads).where(eq(chatThreads.userId, id)),
       messages: await db

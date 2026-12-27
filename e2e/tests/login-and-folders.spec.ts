@@ -17,6 +17,7 @@ test("Continue with Google opens Google's login page", async ({ page }) => {
 });
 
 test("a new user logs in, manages folders and signs out", async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto("/folders");
   await expect(page).toHaveURL(/\/login$/);
 
@@ -115,6 +116,17 @@ test("a new user logs in, manages folders and signs out", async ({ page }) => {
 
   await page.getByRole("link", { name: "Profile" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Stay signed in" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/profile$/);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await shot(page, "10-sign-out");
+  const confirmSignOut = page.getByRole("alertdialog").getByRole("button", { name: "Sign out" });
+  await page.route("**/sign-out", (route) => route.abort());
+  await confirmSignOut.click();
+  await expect(page.getByText("Could not sign out. Please try again.")).toBeVisible();
+  await page.unroute("**/sign-out");
+  await confirmSignOut.click();
   await expect(page).toHaveURL(/\/login$/);
   await shot(page, "10-login-last");
   await page.goto("/folders");

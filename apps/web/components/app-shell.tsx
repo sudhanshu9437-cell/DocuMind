@@ -1,10 +1,18 @@
 "use client";
 
-import type { Me, PublicConfig } from "@documind/shared";
+import type { Me, Notices, PublicConfig } from "@documind/shared";
 import { FolderOpen, House, MessageCircleQuestion, Settings, Share2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { api, ApiRequestError, errorMessage } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { forgetLoaded } from "@/lib/use-load";
@@ -27,7 +35,11 @@ const MeContext = createContext<{
   me: Me;
   setMe: (me: Me) => void;
   config: PublicConfig;
+  /** Throws an error with a message for the user when it fails. */
   signOut: () => Promise<void>;
+  notices: Notices;
+  /** Asks again what is waiting for the user. Never fails: the last answer stays. */
+  refreshNotices: () => Promise<void>;
 } | null>(null);
 
 /** The logged-in user. Only works on pages inside AppShell. */
@@ -36,6 +48,47 @@ export function useMe() {
   if (!value) throw new Error("useMe() must be used inside AppShell");
   return value;
 }
+
+const NO_NOTICES: Notices = { newDocuments: 0, addedBy: [] };
+
+/** Keeps up with what is waiting: on every page, when the user comes back, and once a minute. */
+function useNotices(pathname: string) {
+  const [notices, setNotices] = useState<Notices>();
+  const request = useRef(0);
+  const refresh = useCallback(async () => {
+    const mine = ++request.current;
+    const result = await api.notices().catch(() => undefined);
+    // An older, slower answer must not replace a newer one.
+    if (mine === request.current) setNotices((last) => result ?? last ?? NO_NOTICES);
+  }, []);
+  useEffect(() => {
+    void refresh();
+  }, [refresh, pathname]);
+  useEffect(() => {
+    const whenVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    const timer = setInterval(whenVisible, 60_000);
+    document.addEventListener("visibilitychange", whenVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", whenVisible);
+    };
+  }, [refresh]);
+  return [notices, refresh] as const;
+}
+
+const Badge = ({ count, className }: { count: number; className: string }) => (
+  <span
+    aria-hidden
+    className={cn(
+      "bg-marigold animate-pop grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs leading-none font-bold text-[oklch(0.25_0.035_168)] tabular-nums",
+      className,
+    )}
+  >
+    {count > 99 ? "99+" : count}
+  </span>
+);
 
 /**
  * Loads the current user, or sends visitors to the login page. This is only for
@@ -47,6 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me>();
   const [config, setConfig] = useState<PublicConfig>();
   const [error, setError] = useState<string>();
+  const [notices, refreshNotices] = useNotices(pathname);
 
   const load = useCallback(() => {
     api.config().then(setConfig, (e: unknown) => setError(errorMessage(e)));
@@ -59,16 +113,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => forgetLoaded, []);
 
   async function signOut() {
-    try {
-      const { error: failed } = await authClient.signOut();
-      if (!failed) return router.replace("/login");
-    } catch {
-      // Shown below.
-    }
-    setError("Could not sign out. Please try again.");
+    const failed = await authClient.signOut().then(
+      ({ error }) => Boolean(error),
+      () => true,
+    );
+    if (failed) throw new ApiRequestError(0, "Could not sign out. Please try again.");
+    router.replace("/login");
   }
 
-  if (!me || !config) {
+  // Waiting for the notices too means that no badge or card pushes the page around later.
+  if (!me || !config || !notices) {
     return (
       <main className="mx-auto max-w-md space-y-4 px-5 py-16">
         <Logo />
@@ -94,7 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   // The chat fills the screen exactly and only its messages scroll, so its text box never moves.
   const fillsScreen = pathname === "/ask";
   return (
-    <MeContext value={{ me, setMe, config, signOut }}>
+    <MeContext value={{ me, setMe, config, signOut, notices, refreshNotices }}>
       <div
         className={cn(
           "md:grid md:grid-cols-[15rem_minmax(0,1fr)]",
@@ -112,7 +166,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             {NAV.map(({ href, label, icon: Icon }) => {
               const active =
                 pathname.startsWith(href) ||
-                (href === "/folders" && pathname.startsWith("/documents"));
+                (href === "/folders" && pathname.startsWith("/documents")) ||
+                (href === "/shared" && pathname.startsWith("/friends"));
+              const news = href === "/shared" ? notices.newDocuments : 0;
               return (
                 <Link
                   key={href}
@@ -131,9 +187,23 @@ export function AppShell({ children }: { children: ReactNode }) {
                       active && "bg-secondary",
                     )}
                   >
-                    <Icon aria-hidden className="size-5" />
+                    <span className="relative">
+                      <Icon aria-hidden className="size-5" />
+                      {news > 0 && (
+                        <Badge
+                          count={news}
+                          className="ring-card absolute -top-1.5 left-4 ring-2 md:hidden"
+                        />
+                      )}
+                    </span>
                   </span>
                   {label}
+                  {news > 0 && (
+                    <>
+                      <span className="sr-only">, {news} new</span>
+                      <Badge count={news} className="ml-auto hidden md:grid" />
+                    </>
+                  )}
                 </Link>
               );
             })}

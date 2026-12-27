@@ -5,6 +5,11 @@ const remembered = new Map<string, unknown>();
 /** Must be called when the user leaves, so the next one never sees their data. */
 export const forgetLoaded = () => remembered.clear();
 
+/** Corrects remembered data after a change made on another page, so the old state never shows. */
+export function changeLoaded<T>(name: string, change: (data: T) => T) {
+  if (remembered.has(name)) remembered.set(name, change(remembered.get(name) as T));
+}
+
 /**
  * Loads data when the component appears. With `pollWhile` it loads again every 2 seconds
  * for as long as that returns true. Give the component a `key` to load something else.

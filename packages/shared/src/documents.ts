@@ -283,6 +283,8 @@ export const sharedDocumentSchema = z.object({
   sharedBy: z.object({ name: z.string(), username: z.string() }),
   /** Their own copy, if they saved one. */
   savedDocumentId: z.uuid().nullable(),
+  /** False until they open it for the first time. */
+  seen: z.boolean(),
   sharedAt: z.iso.datetime(),
 });
 export type SharedDocument = z.infer<typeof sharedDocumentSchema>;

@@ -14,10 +14,13 @@ Your family's paperwork, understood and remembered. See [DocuMind.md](DocuMind.m
    documents, with the document attached. Ask for a PAN, Aadhaar or policy number and get it in full.
    Edit a question, answer again, stop, rename chats, or set a reminder from an answer.
 
-6. Share a document with another person by username, or by email address if they have no account yet.
-   The Shared page lists what you received and sent. The other person can read a document, download it
+6. Find people by name or username and add them as friends. They are told on their Home page and can
+   add you back or skip.
+7. Share a document with a friend in one tap, with anyone by username, or by email address if they
+   have no account yet. The Shared page lists what you received and sent, and its badge counts
+   received documents you have not opened. The other person can read a document, download it
    or save their own copy. They cannot change yours.
-7. With Gemini on, read any document in simple English, Hindi or one of 21 other Indian languages, and ask in them.
+8. With Gemini on, read any document in simple English, Hindi or one of 21 other Indian languages, and ask in them.
 
 ## First-time setup
 

@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { useMe } from "./app-shell";
 import { DocumentCard, documentGrid, isWorking } from "./document-card";
+import { FriendRequests } from "./friend-requests";
 import { Loading } from "./loading";
 import { AddReminderButton, ReminderItem } from "./reminders";
 import { Button } from "./ui/button";
@@ -52,6 +53,7 @@ export function Home() {
         )}
       </header>
       <UploadDialog open={adding} onOpenChange={setAdding} onAdded={() => void reload()} />
+      <FriendRequests />
 
       {!data ? (
         <Loading error={error} onRetry={() => void reload()} />

@@ -93,6 +93,7 @@ export const profileSchema = z.object({
   documents: z.number().int(),
   folders: z.number().int(),
   reminders: z.number().int(),
+  friends: z.number().int(),
   hasPassword: z.boolean(),
   hasGoogle: z.boolean(),
 });
@@ -108,6 +109,34 @@ export const updateMeSchema = z
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Nothing to update.");
 export type UpdateMe = z.infer<typeof updateMeSchema>;
+
+/** What users see of each other. Never the email address. */
+export const personSchema = z.object({ id: z.uuid(), name: z.string(), username: z.string() });
+export type Person = z.infer<typeof personSchema>;
+export const foundPersonSchema = personSchema.extend({ isFriend: z.boolean() });
+export type FoundPerson = z.infer<typeof foundPersonSchema>;
+export const friendListSchema = z.object({ friends: z.array(personSchema) });
+export const peopleListSchema = z.object({ people: z.array(foundPersonSchema) });
+
+export const MAX_FRIENDS = 500;
+export const addFriendSchema = z.strictObject({ id: z.uuid() });
+export const MIN_PEOPLE_SEARCH = 2;
+/** People are found by name or by username, with or without its @. */
+export const cleanPeopleSearch = (text: string) => text.trim().replace(/^@/, "").trim();
+export const peopleSearchSchema = z
+  .string()
+  .max(100)
+  .transform(cleanPeopleSearch)
+  .pipe(z.string().min(MIN_PEOPLE_SEARCH, "Type at least 2 letters."));
+
+/** What is waiting for the user. */
+export const noticesSchema = z.object({
+  /** Received documents that were never opened. */
+  newDocuments: z.number().int(),
+  /** People who added the user and wait for an answer: add them back, or skip. */
+  addedBy: z.array(personSchema),
+});
+export type Notices = z.infer<typeof noticesSchema>;
 
 export const MAX_FOLDERS = 100;
 export const folderKindSchema = z.enum(["person", "asset", "general"]);

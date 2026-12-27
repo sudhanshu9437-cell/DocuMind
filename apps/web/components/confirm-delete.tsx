@@ -14,12 +14,15 @@ import {
 } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
 
+/** Asks before something that is hard to undo. The labels fit deleting unless others are given. */
 export function ConfirmDelete(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
   confirmLabel: string;
+  busyLabel?: string;
+  cancelLabel?: string;
   disabled?: boolean;
   children?: ReactNode;
   onConfirm: () => Promise<void>;
@@ -37,13 +40,13 @@ export function ConfirmDelete(props: {
         {props.children}
         <ErrorText>{error}</ErrorText>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Keep it</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{props.cancelLabel ?? "Keep it"}</AlertDialogCancel>
           <Button
             variant="destructive"
             disabled={busy || props.disabled}
             onClick={() => run(props.onConfirm)}
           >
-            {busy ? "Deleting…" : props.confirmLabel}
+            {busy ? (props.busyLabel ?? "Deleting…") : props.confirmLabel}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -9,9 +9,12 @@ import {
   fieldSchema,
   folderListSchema,
   folderSchema,
+  friendListSchema,
   meSchema,
   messageListSchema,
+  noticesSchema,
   pageSchema,
+  peopleListSchema,
   profileSchema,
   publicConfigSchema,
   radarSchema,
@@ -129,6 +132,16 @@ export const api = {
   me: async () => meSchema.parse(await call("GET", "/me")),
   profile: async () => profileSchema.parse(await call("GET", "/me/profile")),
   updateMe: async (input: UpdateMe) => meSchema.parse(await call("PATCH", "/me", input)),
+  notices: async () => noticesSchema.parse(await call("GET", "/me/notices")),
+
+  friends: async () => friendListSchema.parse(await call("GET", "/friends")).friends,
+  findPeople: async (text: string) =>
+    peopleListSchema.parse(await call("GET", `/friends/search?q=${encodeURIComponent(text)}`))
+      .people,
+  addFriend: async (id: string) => void (await call("POST", "/friends", { id })),
+  skipFriend: async (id: string) => void (await call("POST", `/friends/${id}/skip`)),
+  removeFriend: async (id: string) => void (await call("DELETE", `/friends/${id}`)),
+
   folders: async () => folderListSchema.parse(await call("GET", "/folders")).folders,
   folderOverview: async () => folderListSchema.parse(await call("GET", "/folders")),
   createFolder: async (input: CreateFolder) =>

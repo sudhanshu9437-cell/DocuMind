@@ -23,6 +23,10 @@ export interface Limits {
   question: Limit;
   /** Giving someone else access to a document. */
   share: Limit;
+  /** Adding someone, which sends them a notice. */
+  friend: Limit;
+  /** Looking for people. */
+  people: Limit;
 }
 
 export function createLimits(redis: Redis): Limits {
@@ -30,6 +34,8 @@ export function createLimits(redis: Redis): Limits {
     read: createLimit(redis, { name: "read", max: 100, windowSeconds: 60 * 60 }),
     question: createLimit(redis, { name: "question", max: 60, windowSeconds: 60 * 60 }),
     share: createLimit(redis, { name: "share", max: 30, windowSeconds: 60 * 60 }),
+    friend: createLimit(redis, { name: "friend", max: 60, windowSeconds: 60 * 60 }),
+    people: createLimit(redis, { name: "people", max: 600, windowSeconds: 60 * 60 }),
   };
 }
 

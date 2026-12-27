@@ -245,6 +245,7 @@ describe("profile", () => {
       documents: 0,
       folders: 1,
       reminders: 0,
+      friends: 0,
       hasPassword: true,
       hasGoogle: false,
     });

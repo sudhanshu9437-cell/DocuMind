@@ -349,6 +349,8 @@ export const documentShares = pgTable(
     /** Always lower case. */
     recipientEmail: text("recipient_email"),
     recipientId: uuid("recipient_id").references(() => users.id, { onDelete: "cascade" }),
+    /** When the other person first opened it. Until then it counts as new. */
+    seenAt: time("seen_at"),
     /** The copy the other person saved in their own documents. */
     savedDocumentId: uuid("saved_document_id").references(() => documents.id, {
       onDelete: "set null",
@@ -367,6 +369,28 @@ export const documentShares = pgTable(
     index().on(t.recipientEmail, t.createdAt),
     index().on(t.savedDocumentId),
     ownedDocument(t),
+  ],
+);
+
+/**
+ * user_id has friend_id in their list. Each person decides about their own list, so this says
+ * nothing about the other direction.
+ */
+export const friendships = pgTable(
+  "friendships",
+  {
+    userId: userId(),
+    friendId: uuid("friend_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** True while the friend still has to choose: add this person back, or skip. */
+    noticeOpen: boolean("notice_open").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.friendId] }),
+    index().on(t.friendId),
+    check("friendships_not_self", sql`${t.userId} <> ${t.friendId}`),
   ],
 );
 

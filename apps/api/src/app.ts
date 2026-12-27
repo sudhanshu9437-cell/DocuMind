@@ -14,6 +14,7 @@ import { accountRoutes } from "./routes/account.ts";
 import { documentRoutes, fieldRoutes } from "./routes/documents.ts";
 import { explanationRoutes } from "./routes/explanations.ts";
 import { folderRoutes } from "./routes/folders.ts";
+import { friendRoutes } from "./routes/friends.ts";
 import { meRoutes } from "./routes/me.ts";
 import { radarRoute, reminderRoutes } from "./routes/reminders.ts";
 import { documentShareRoutes, sharedRoutes } from "./routes/shares.ts";
@@ -101,6 +102,7 @@ export function createApp(deps: AppDeps) {
   api.use("/documents", explanationRoutes(deps));
   api.use("/documents", documentShareRoutes(deps));
   api.use("/shared", sharedRoutes(deps));
+  api.use("/friends", friendRoutes(deps));
   api.use("/fields", fieldRoutes(deps));
   api.use("/radar", radarRoute(deps.db));
   api.use("/reminders", reminderRoutes(deps.db));
