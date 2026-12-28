@@ -19,7 +19,8 @@ Your family's paperwork, understood and remembered. See [DocuMind.md](DocuMind.m
 7. Share a document with a friend in one tap, with anyone by username, or by email address if they
    have no account yet. The Shared page lists what you received and sent, and its badge counts
    received documents you have not opened. The other person can read a document, download it
-   or save their own copy. They cannot change yours.
+   or save their own copy. They cannot change yours. The Share window also has a WhatsApp button that
+   sends the original file: through the share menu of the phone or computer, without downloading it.
 8. With Gemini on, read any document in simple English, Hindi or one of 21 other Indian languages, and ask in them.
 
 ## First-time setup

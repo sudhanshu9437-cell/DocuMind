@@ -34,6 +34,7 @@ import { ErrorText, selectClass } from "./form";
 import { Loading } from "./loading";
 import { isWide, PageDialog, PageViewer, type Place } from "./page-view";
 import { ReminderItem } from "./reminders";
+import { Reveal } from "./reveal";
 import { ShareDialog } from "./share-dialog";
 import { StarButton } from "./star-button";
 import { Button } from "./ui/button";
@@ -184,7 +185,7 @@ function Loaded(
       <ErrorText>{retry.error}</ErrorText>
 
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <div className="min-w-0 space-y-8">
+        <div className="arrive-list min-w-0 space-y-8">
           {document.summary && !working && (
             <div>
               <p className="text-lg">{document.summary}</p>
@@ -211,7 +212,7 @@ function Loaded(
             <OpenOriginal getUrl={() => api.documentFile(document.id)} />
           </div>
 
-          {document.reminders.length > 0 && (
+          <Reveal show={document.reminders.length > 0}>
             <section>
               <h2 className="text-2xl font-semibold">Reminders</h2>
               <ul className="mt-3 space-y-3">
@@ -220,7 +221,7 @@ function Loaded(
                 ))}
               </ul>
             </section>
-          )}
+          </Reveal>
 
           {document.status === "ready" && config.aiEnabled && (
             <ExplanationSection
@@ -296,7 +297,7 @@ function Loaded(
         {viewer}
       </PageDialog>
       <ShareDialog
-        documentId={document.id}
+        document={document}
         open={dialog === "share"}
         onOpenChange={() => setDialog(undefined)}
       />

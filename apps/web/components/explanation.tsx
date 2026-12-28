@@ -11,6 +11,7 @@ import { useMe } from "./app-shell";
 import { ErrorText } from "./form";
 import { Loading } from "./loading";
 import type { Place } from "./page-view";
+import { Reveal } from "./reveal";
 import { Button } from "./ui/button";
 import {
   DropdownMenu,
@@ -89,6 +90,14 @@ function InLanguage({ documentId, language, onShowSource }: Props & { language: 
     explanation: await api.explanation(documentId, language),
   }));
   const write = useAction();
+  if (!data && !error) {
+    // As high as the button that usually follows, so the facts below stay where they are.
+    return (
+      <div role="status" className="mt-3 h-11">
+        <span className="sr-only">Loading…</span>
+      </div>
+    );
+  }
   if (!data) return <Loading error={error} onRetry={() => void reload()} />;
   const { explanation } = data;
   const written = { lang: language, dir: textDirection(language) };
@@ -115,33 +124,37 @@ function InLanguage({ documentId, language, onShowSource }: Props & { language: 
     );
   }
   return (
-    <div className="bg-card mt-3 rounded-xl border p-4 sm:p-5">
-      <p {...written} className="text-lg">
-        {explanation.overview}
-      </p>
-      <ul className="mt-4 divide-y">
-        {explanation.points.map((point, i) => (
-          <li key={i} className="py-3">
-            <h3 {...written} className="text-lg font-semibold">
-              {point.heading}
-            </h3>
-            <p {...written}>{point.text}</p>
-            {point.page && (
-              <Button
-                variant="ghost"
-                className="-ml-2 px-2"
-                onClick={() => onShowSource({ page: point.page!, boxes: [], snippet: point.quote })}
-              >
-                <Eye aria-hidden className="size-5" /> Show source
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
-      <p className="text-muted-foreground border-t pt-3 text-sm">
-        Written by AI. Check important things in the document itself. This is not legal, medical or
-        financial advice.
-      </p>
-    </div>
+    <Reveal later show className="mt-3">
+      <div className="bg-card rounded-xl border p-4 sm:p-5">
+        <p {...written} className="text-lg">
+          {explanation.overview}
+        </p>
+        <ul className="mt-4 divide-y">
+          {explanation.points.map((point, i) => (
+            <li key={i} className="py-3">
+              <h3 {...written} className="text-lg font-semibold">
+                {point.heading}
+              </h3>
+              <p {...written}>{point.text}</p>
+              {point.page && (
+                <Button
+                  variant="ghost"
+                  className="-ml-2 px-2"
+                  onClick={() =>
+                    onShowSource({ page: point.page!, boxes: [], snippet: point.quote })
+                  }
+                >
+                  <Eye aria-hidden className="size-5" /> Show source
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="text-muted-foreground border-t pt-3 text-sm">
+          Written by AI. Check important things in the document itself. This is not legal, medical
+          or financial advice.
+        </p>
+      </div>
+    </Reveal>
   );
 }

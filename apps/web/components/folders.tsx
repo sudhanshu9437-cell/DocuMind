@@ -164,15 +164,6 @@ export function Folders() {
 
       {data && (
         <ul className="arrive-list mt-8 grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((folder) => (
-            <FolderCard
-              key={folder.id}
-              folder={folder}
-              today={today}
-              onRename={() => setEditing(folder)}
-              onDelete={() => setDeleting(folder)}
-            />
-          ))}
           {!query && !kind && (data.unfiledCount > 0 || data.folders.length > 0) && (
             <>
               <CollectionCard
@@ -191,6 +182,15 @@ export function Folders() {
               />
             </>
           )}
+          {shown.map((folder) => (
+            <FolderCard
+              key={folder.id}
+              folder={folder}
+              today={today}
+              onRename={() => setEditing(folder)}
+              onDelete={() => setDeleting(folder)}
+            />
+          ))}
         </ul>
       )}
 
@@ -280,7 +280,7 @@ function FolderCard(props: {
   return (
     <li className="group relative">
       <div aria-hidden className="relative h-26">
-        <span className={cn("absolute top-3 left-0 h-8 w-28 rounded-t-xl", back)} />
+        <span className={cn("absolute top-3 left-0 h-12 w-28 rounded-t-xl", back)} />
         <span className={cn("absolute inset-x-0 top-7 -bottom-6 rounded-t-2xl", back)} />
         <div className="absolute inset-x-6 top-0 flex h-32 justify-center">
           {thumbnails.length === 0 && <span className="mt-9 h-20 w-3/5 rounded-t-md bg-white/25" />}

@@ -27,7 +27,7 @@ const SECTIONS = [
   },
   {
     title: "Who can see your documents",
-    text: "Only your account can open them in the app, unless you share one. The person you share a document with sees your name and username, but not your email address. They see the document, its original file and the facts found in it, and can download it or save their own copy, which stays with them when you stop sharing. If you share with an email address, we keep that address until you stop sharing or delete the document. Links to files stop working after 5 minutes. The person who runs this server can technically reach stored data.",
+    text: "Only your account can open them in the app, unless you share one. The person you share a document with sees your name and username, but not your email address. They see the document, its original file and the facts found in it, and can download it or save their own copy, which stays with them when you stop sharing. If you share with an email address, we keep that address until you stop sharing or delete the document. If you send a document with WhatsApp, the original file leaves this app, and WhatsApp and the person you send it to have it from then on. Links to files stop working after 5 minutes. The person who runs this server can technically reach stored data.",
   },
   {
     title: "Who can find you",

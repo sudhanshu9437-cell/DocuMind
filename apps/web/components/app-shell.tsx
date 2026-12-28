@@ -232,13 +232,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         >
           <ErrorText>{error}</ErrorText>
-          {/* The key makes the parts of a page arrive again each time another page is opened. */}
+          {/* The key makes the page arrive again each time another one is opened. */}
           <div
             key={pathname}
             className={
               fillsScreen
                 ? "animate-in fade-in min-h-0 flex-1 duration-300"
-                : cn("arrive-list", pathname === "/home" && "arrive-gently")
+                : cn("arrive-page arrive-list", pathname === "/home" && "arrive-gently")
             }
           >
             {children}

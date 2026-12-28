@@ -45,7 +45,7 @@ test("a document is shared, read, downloaded, saved and no longer shared", async
   await expect(page.getByRole("region", { name: "People" }).getByText("Friend")).toBeVisible();
   await page.goto(documentUrl);
   await openShare.click();
-  await page.getByLabel("Or enter a username").fill("nobody_here");
+  await page.getByLabel("Username or email address").fill("nobody_here");
   await page.getByRole("dialog").getByRole("button", { name: "Share", exact: true }).click();
   await expect(page.getByText("Nobody has this username.")).toBeVisible();
   await page.getByRole("button", { name: `Share with @${username}` }).click();

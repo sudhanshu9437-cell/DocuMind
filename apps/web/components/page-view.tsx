@@ -2,8 +2,9 @@
 
 import type { Page } from "@documind/shared";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useLoad } from "@/lib/use-load";
+import { cn } from "@/lib/utils";
 import { Loading } from "./loading";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
@@ -73,27 +74,49 @@ export function PageDialog(props: { open: boolean; onClose: () => void; children
 /** A page of the document with the found words marked. Use `key` to show another place. */
 function PageView({ loadPage, place }: { loadPage: LoadPage; place: Place }) {
   const { data, error, reload } = useLoad(() => loadPage(place.page));
+  const [drawn, setDrawn] = useState(false);
+  if (!data && !error) {
+    return (
+      <div role="status" className="bg-muted aspect-[1/1.414] animate-pulse rounded-lg border">
+        <span className="sr-only">Loading…</span>
+      </div>
+    );
+  }
   if (!data) return <Loading error={error} onRetry={() => void reload()} />;
   return (
     <figure>
-      <div className="relative overflow-hidden rounded-lg border bg-white">
-        <img src={data.imageUrl} alt={`Page ${place.page} of the document`} className="w-full" />
-        {place.boxes.map(([x, y, width, height], i) => (
-          <span
-            key={i}
-            aria-hidden
-            data-testid="highlight"
-            className="marker outline-marigold absolute rounded-xs outline-2"
-            style={{
-              left: `${x * 100}%`,
-              top: `${y * 100}%`,
-              width: `${width * 100}%`,
-              height: `${height * 100}%`,
-              // Leaves the page a moment to appear first.
-              animationDelay: `${300 + i * 40}ms`,
-            }}
-          />
-        ))}
+      {/* Has the height of an A4 page until the picture is there, so nothing below jumps. */}
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-lg border bg-white",
+          !drawn && "aspect-[1/1.414]",
+        )}
+      >
+        <img
+          src={data.imageUrl}
+          alt={`Page ${place.page} of the document`}
+          className={cn("w-full transition-opacity duration-300", !drawn && "opacity-0")}
+          onLoad={() => setDrawn(true)}
+          onError={() => setDrawn(true)}
+        />
+        {/* The marks are placed on the picture, so they have to wait for it. */}
+        {drawn &&
+          place.boxes.map(([x, y, width, height], i) => (
+            <span
+              key={i}
+              aria-hidden
+              data-testid="highlight"
+              className="marker outline-marigold absolute rounded-xs outline-2"
+              style={{
+                left: `${x * 100}%`,
+                top: `${y * 100}%`,
+                width: `${width * 100}%`,
+                height: `${height * 100}%`,
+                // Leaves the page a moment to appear first.
+                animationDelay: `${300 + i * 40}ms`,
+              }}
+            />
+          ))}
       </div>
       <figcaption className="text-muted-foreground mt-2">
         Page {place.page}

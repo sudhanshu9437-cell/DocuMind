@@ -169,49 +169,54 @@
 }
 
 /*
- * The parts of a page, or the items of a list, come up into place one after the other. Only opacity
- * and transform change, which the browser can animate without drawing the page again.
+ * A page comes up into place as one piece, and its parts and lists only fade in. Parts must never
+ * move on their own: with different delays they would slide over each other.
  */
-@utility arrive-list {
-  & > * {
-    animation: arrive var(--arrive-time, 450ms) var(--arrive-ease, cubic-bezier(0.16, 1, 0.3, 1))
-      var(--wait, 0ms) backwards;
-  }
-  /* Inside a part that already fades in, items only move. Two fades at once look like flicker. */
-  .arrive-list & > * {
-    animation-name: arrive-inside;
-  }
-  & > :nth-child(1) {
-    --wait: 0ms;
-  }
-  & > :nth-child(2) {
-    --wait: calc(1 * var(--arrive-step, 45ms));
-  }
-  & > :nth-child(3) {
-    --wait: calc(2 * var(--arrive-step, 45ms));
-  }
-  & > :nth-child(4) {
-    --wait: calc(3 * var(--arrive-step, 45ms));
-  }
-  & > :nth-child(n + 5) {
-    --wait: calc(4 * var(--arrive-step, 45ms));
+@utility arrive-page {
+  animation: arrive-page var(--arrive-time, 400ms) cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes arrive-page {
+  from {
+    transform: translateY(0.5rem);
   }
 }
-/* A slower, calmer arrival for the page or list it is added to. */
+@utility arrive-list {
+  /* A section that unfolds has its own animation. */
+  & > :not(.unfold) {
+    animation: arrive var(--arrive-time, 300ms) ease-out backwards;
+  }
+}
+/* A slower, calmer arrival for the page it is added to. */
 @utility arrive-gently {
   --arrive-time: 900ms;
-  --arrive-step: 110ms;
-  --arrive-ease: cubic-bezier(0.25, 0.7, 0.3, 1);
 }
 @keyframes arrive {
   from {
     opacity: 0;
-    transform: translateY(0.875rem);
   }
 }
-@keyframes arrive-inside {
+/*
+ * A section that is added to a page someone is already reading. It opens from nothing to its full
+ * height, so what is below moves down smoothly. See Reveal.
+ */
+@utility unfold {
+  animation: unfold 350ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+  & > * {
+    animation: unfold-inside 350ms;
+  }
+}
+@keyframes unfold {
   from {
-    transform: translateY(0.875rem);
+    grid-template-rows: 0fr;
+    margin-block: 0;
+    opacity: 0;
+  }
+}
+/* Only while it opens. Later it would cut off shadows and focus rings. */
+@keyframes unfold-inside {
+  from,
+  to {
+    overflow: hidden;
   }
 }
 /* A placeholder that only shows up when loading takes a moment, so quick pages do not flash. */
@@ -281,19 +286,19 @@
   }
 }
 
-/* Moves up into place while scrolling. The content is never hidden. */
-@utility scroll-rise {
+/* Fades in while scrolling. The content is always readable and keeps its place. */
+@utility scroll-fade {
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
-      animation: scroll-rise linear backwards;
+      animation: scroll-fade linear backwards;
       animation-timeline: view();
-      animation-range: entry 0% entry 100%;
+      animation-range: entry 0% entry 80%;
     }
   }
 }
-@keyframes scroll-rise {
+@keyframes scroll-fade {
   from {
-    transform: translateY(2.5rem);
+    opacity: 0.3;
   }
 }
 
