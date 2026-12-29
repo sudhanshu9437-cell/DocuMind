@@ -47,6 +47,10 @@ directory as `/`, because all packages are needed.
 | api     | `pnpm --filter @documind/api start`    |
 | worker  | `pnpm --filter @documind/worker start` |
 
+For **both** services, set the build command to `echo "No build needed"`. They run the TypeScript files
+directly. Without this, Railway runs the root `build` script, which also builds the website and fails
+because `NEXT_PUBLIC_API_URL` is not set there.
+
 For the **api** service, set the pre-deploy command to `pnpm db:migrate`, the health check path to
 `/health`, and add the domain `api.example.in`. The worker needs at least 1 GB of memory.
 Redis must not evict data: `maxmemory-policy noeviction`.
@@ -74,9 +78,12 @@ AI_PROVIDER=gemini
 AI_API_KEY=              # paid tier, because these are real documents
 GOOGLE_CLIENT_ID=        # optional, for "Continue with Google"
 GOOGLE_CLIENT_SECRET=
-AUTH_SECRET=             # a new one: openssl rand -base64 32
+AUTH_SECRET=             # a new one, the same in both services: openssl rand -base64 32
 TRUST_PROXY_HOPS=1
 ```
+
+Keep a safe copy of `AUTH_SECRET`. It also encrypts the saved ID numbers: after a change they cannot be
+read until each document is read again.
 
 For Google login, add `https://api.example.in/api/auth/callback/google` as a redirect URI of the
 Google client and publish the app in **Google Auth Platform > Audience**. See the README for the setup.

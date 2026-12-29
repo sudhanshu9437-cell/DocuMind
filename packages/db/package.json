@@ -16,11 +16,11 @@
     "@documind/config": "workspace:*",
     "@documind/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "postgres": "^3.4.0"
+    "postgres": "^3.4.0",
+    "tsx": "^4.23.16"
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.11",
-    "tsx": "^4.23.16",
     "vitest": "^5.1.2"
   }
 }
