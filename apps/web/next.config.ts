@@ -6,6 +6,10 @@ import type { NextConfig } from "next";
 const envFile = fileURLToPath(new URL("../../.env", import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
+// On Vercel the API is on another domain, where the login cookie would not work. Passing API
+// requests on from here lets the browser see one address only. Not set locally.
+const apiProxy = process.env.API_PROXY_URL;
+
 const config: NextConfig = {
   agentRules: false, // do not generate AGENTS.md
   // The browser tests build their own copy, so they do not disturb `pnpm dev`.
@@ -13,5 +17,7 @@ const config: NextConfig = {
   devIndicators: false, // the badge covered the mobile menu
   experimental: { agentUpgrade: false },
   transpilePackages: ["@documind/config", "@documind/shared"],
+  rewrites: async () =>
+    apiProxy ? [{ source: "/api/:path*", destination: `${apiProxy}/api/:path*` }] : [],
 };
 export default config;
