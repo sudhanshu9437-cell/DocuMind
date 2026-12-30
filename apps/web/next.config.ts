@@ -16,7 +16,22 @@ const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   devIndicators: false, // the badge covered the mobile menu
   experimental: { agentUpgrade: false },
-  transpilePackages: ["@documind/config", "@documind/shared"],
+  transpilePackages: [
+    "@documind/ai",
+    "@documind/api",
+    "@documind/config",
+    "@documind/db",
+    "@documind/email",
+    "@documind/shared",
+    "@documind/storage",
+    "@documind/worker",
+  ],
+  // Native code and packages that load their own files cannot be bundled.
+  serverExternalPackages: ["@napi-rs/canvas", "sharp", "tesseract.js", "@tesseract.js-data/eng"],
+  // Fonts for page pictures are opened by path, which the build cannot see by itself.
+  outputFileTracingIncludes: {
+    "/jobs/read-document": ["../../packages/ai/node_modules/pdfjs-dist/{standard_fonts,cmaps}/**"],
+  },
   rewrites: async () =>
     apiProxy ? [{ source: "/api/:path*", destination: `${apiProxy}/api/:path*` }] : [],
 };

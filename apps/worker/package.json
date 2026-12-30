@@ -2,6 +2,10 @@
   "name": "@documind/worker",
   "private": true,
   "type": "module",
+  "exports": {
+    "./process": "./src/process.ts",
+    "./reminders": "./src/reminders.ts"
+  },
   "scripts": {
     "dev": "tsx watch --include ../../.env src/main.ts",
     "start": "tsx src/main.ts",

@@ -1,4 +1,4 @@
-# DocuMind — Project Brief for Claude Code
+# DocuMind — Project Brief
 
 > **Your family's paperwork, understood and remembered.**
 > Upload any bill, policy or certificate (even a blurry phone photo). DocuMind extracts the important facts, reminds you before anything is due or expires, and answers questions with proof from the document.
@@ -393,7 +393,7 @@ flowchart TD
 - Touch targets ≥ 44 px, text contrast ≥ 4.5:1, works with screen readers.
 - Don't add placeholder buttons for features that don't work yet.
 
-## 17. Instructions for Claude Code
+## 17. Instructions
 
 1. **First**, restate the version-1 scope, list contradictions, missing requirements or risky assumptions, and propose the repo structure, DB schema and API contract **before writing substantial code**. Wait for approval.
 2. Build **one vertical slice at a time**, in the order of §15. Verify each slice works end to end before starting the next.

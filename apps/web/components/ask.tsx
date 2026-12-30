@@ -20,7 +20,7 @@ import { Input } from "./ui/input";
 
 /** What the address asks for. Without anything, the chat that was open last in this tab. */
 function useStart(lastChat: string): Start {
-  const params = useSearchParams();
+  const params = useSearchParams() ?? new URLSearchParams();
   const start = {
     threadId: params.get("thread") ?? undefined,
     documentId: params.get("document") ?? undefined,

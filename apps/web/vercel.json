@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "functions": {
+    "app/jobs/read-document/route.ts": {
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "documents" }]
+    },
+    "app/jobs/maintenance/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "maintenance": { "schedule": "*/30 * * * *", "function": "jobs/maintenance" }
+  }
+}

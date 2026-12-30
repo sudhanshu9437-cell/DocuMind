@@ -1,4 +1,4 @@
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
@@ -15,8 +15,7 @@ export function createDb(url: string, options: { max?: number } = {}) {
     ping: async () => {
       await client`select 1`;
     },
-    migrate: () =>
-      migrate(db, { migrationsFolder: fileURLToPath(new URL("../migrations", import.meta.url)) }),
+    migrate: () => migrate(db, { migrationsFolder: join(import.meta.dirname, "../migrations") }),
     close: () => client.end({ timeout: 5 }),
   };
 }

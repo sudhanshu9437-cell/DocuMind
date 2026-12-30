@@ -9,8 +9,12 @@
     "typecheck": "next typegen && tsc"
   },
   "dependencies": {
+    "@documind/api": "workspace:*",
     "@documind/config": "workspace:*",
     "@documind/shared": "workspace:*",
+    "@documind/worker": "workspace:*",
+    "@vercel/queue": "^0.12.1",
+    "@vercel/schedules": "^0.1.0",
     "better-auth": "^1.7.31",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { MAX_PAGES, type FileMime } from "@documind/shared";
 import sharp from "sharp";
 import { getDocumentProxy, renderPageAsImage } from "unpdf";
@@ -63,6 +65,24 @@ async function readPhoto(
   return { number: 1, text, ocrUsed: true, image, items: [] };
 }
 
+/**
+ * Many PDFs name a common font without containing it. Servers often have no fonts at all, and the
+ * page picture would then have no letters, so the fonts come with the app.
+ */
+function fontOptions() {
+  const folder = [
+    join(import.meta.dirname ?? "", "../node_modules/pdfjs-dist"),
+    join(process.cwd(), "../../packages/ai/node_modules/pdfjs-dist"), // inside the website's build
+  ].find((path) => existsSync(path));
+  if (!folder) return {};
+  return {
+    useSystemFonts: false,
+    standardFontDataUrl: `${join(folder, "standard_fonts")}/`,
+    cMapUrl: `${join(folder, "cmaps")}/`,
+    cMapPacked: true,
+  };
+}
+
 async function readPdf(
   bytes: Uint8Array,
   provider: Pick<AiProvider, "readImage">,
@@ -70,7 +90,7 @@ async function readPdf(
   let pdf: Awaited<ReturnType<typeof getDocumentProxy>>;
   try {
     // pdf.js takes over the buffer it is given, so hand it a copy.
-    pdf = await getDocumentProxy(bytes.slice());
+    pdf = await getDocumentProxy(bytes.slice(), fontOptions());
   } catch (error) {
     const locked = (error as Error).name === "PasswordException";
     throw new DocumentError(locked ? "password_protected" : "unreadable_file");

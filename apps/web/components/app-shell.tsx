@@ -96,7 +96,7 @@ const Badge = ({ count, className }: { count: number; className: string }) => (
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const [me, setMe] = useState<Me>();
   const [config, setConfig] = useState<PublicConfig>();
   const [error, setError] = useState<string>();

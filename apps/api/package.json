@@ -2,6 +2,9 @@
   "name": "@documind/api",
   "private": true,
   "type": "module",
+  "exports": {
+    "./services": "./src/services.ts"
+  },
   "scripts": {
     "dev": "tsx watch --include ../../.env src/server.ts",
     "start": "tsx src/server.ts",

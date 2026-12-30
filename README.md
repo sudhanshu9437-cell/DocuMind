@@ -127,4 +127,4 @@ says **nothing** about real documents.
 
 ## Going live
 
-See [docs/deploy.md](docs/deploy.md).
+See [docs/deploy.md](docs/deploy.md), or [docs/deploy-free.md](docs/deploy-free.md) for a free demo on Vercel.
